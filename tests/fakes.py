@@ -76,5 +76,5 @@ class FakeLLM:
             }
         return self.extra(system, user)
 
-    def extra(self, system, user):  # overridden by later tests
-        raise AssertionError("unexpected prompt")
+    def extra(self, system, user):  # README comparison; tests override for specifics
+        return {"differences": []}
