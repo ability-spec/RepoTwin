@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from typing import Any, Protocol
 
 import httpx
@@ -101,13 +102,15 @@ class CachedLLM:
         self.cache = cache
         self.model_id = model_id
         self.calls = 0  # real (uncached) calls, handy for cost tracking
+        self._lock = threading.Lock()
 
     def complete_json(self, system: str, user: str) -> dict[str, Any]:
         key = json.dumps([self.model_id, system, user], ensure_ascii=False)
         cached = self.cache.get("llm", key)
         if isinstance(cached, dict):
             return cached
-        self.calls += 1
+        with self._lock:  # the pipeline judges candidates in parallel threads
+            self.calls += 1
         result = self.inner.complete_json(system, user)
         self.cache.set("llm", key, result)
         return result

@@ -11,6 +11,7 @@ from .config import Settings
 from .factory import build_cache, build_github, build_llm
 from .github import GitHubError, RateLimited, RepoNotFound
 from .llm import LLMError
+from .queries import MODE_LABELS, MODES
 from .repo_ref import InvalidRepoRef, parse_repo_ref
 
 
@@ -33,6 +34,43 @@ def cmd_card(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_result(result) -> None:
+    t = result.target
+    print(f"{t['full_name']}  ★{t['stars']}  {t['html_url']}")
+    print(f"task:   {result.card['problem']}")
+    print(f"domain: {result.card['domain']}\n")
+    if result.notice:
+        print(f"note: {result.notice}\n")
+    print(f"== {MODE_LABELS[result.shown_mode]} ==")
+    if not result.matches:
+        print("nothing found (that's an honest answer, not a bug)")
+    for i, m in enumerate(result.matches, 1):
+        checks = " ".join(f"{k}{'✓' if ok else '·'}" for k, ok in m.matches.items())
+        print(f"{i:>2}. {m.full_name}  ★{m.stars}  {m.score}/{m.total} match  {m.html_url}")
+        print(f"    {m.summary or m.description}")
+        print(f"    why: {m.reason}")
+        print(f"    {checks}")
+    g = result.groups
+    print(
+        f"\nsearched {result.candidates_found} repos, judged {result.judged}: "
+        f"{g['analogs']} analogs, {g['approach']} same task elsewhere, {g['neighbors']} neighbors"
+        + (f", {result.errors} errors" if result.errors else "")
+    )
+    print("queries: " + " | ".join(result.queries))
+
+
+def cmd_similar(args: argparse.Namespace) -> int:
+    from .pipeline import Engine  # heavier import, only when needed
+
+    engine = Engine.from_settings()
+    result = engine.similar(args.repo, mode=args.mode, limit=args.limit, use_cache=not args.no_cache)
+    if args.json:
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        _print_result(result)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="repotwin", description="Find repos that solve the same task.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -41,6 +79,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("repo", help="owner/repo or a GitHub URL")
     c.add_argument("--json", action="store_true", help="print raw JSON")
     c.set_defaults(func=cmd_card)
+
+    s = sub.add_parser("similar", help="find similar repos")
+    s.add_argument("repo", help="owner/repo or a GitHub URL")
+    s.add_argument("--mode", choices=MODES, default="analogs")
+    s.add_argument("--limit", type=int, default=8)
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--no-cache", action="store_true", help="recompute even if a cached result exists")
+    s.set_defaults(func=cmd_similar)
     return p
 
 

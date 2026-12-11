@@ -1,0 +1,200 @@
+"""The whole flow for one request:
+
+repo -> task card -> mode queries -> GitHub search -> prefilter -> LLM judge -> grouped matches
+"""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+from .cache import DiskCache
+from .card import TaskCard, extract_card
+from .config import Settings
+from .embed import Embedder, make_embedder, prefilter
+from .factory import build_cache, build_github, build_llm
+from .github import GitHubError, RateLimited, RepoInfo
+from .judge import Verdict, judge_candidate
+from .llm import LLM, LLMError
+from .queries import MODES, build_queries, collect_candidates
+from .repo_ref import parse_repo_ref
+
+RESULT_TTL = 24 * 3600
+PIPELINE_VERSION = "v1"  # bump when prompts/logic change, to invalidate cached results
+
+FALLBACK_NOTICE = "No direct analogs found. Showing projects that solve the same task in other domains."
+
+
+@dataclass
+class Match:
+    full_name: str
+    html_url: str
+    description: str
+    stars: int
+    language: str | None
+    group: str
+    score: int
+    total: int
+    matches: dict[str, bool]
+    reason: str
+    summary: str
+    prefilter_score: float
+    differences: list[dict[str, str]] = field(default_factory=list)
+
+
+@dataclass
+class Result:
+    target: dict[str, Any]
+    mode: str
+    shown_mode: str
+    notice: str | None
+    card: dict[str, Any]
+    queries: list[str]
+    candidates_found: int
+    judged: int
+    groups: dict[str, int]
+    matches: list[Match]
+    errors: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Result":
+        d = dict(d)
+        d["matches"] = [Match(**m) for m in d.get("matches", [])]
+        return cls(**d)
+
+
+@dataclass
+class _ModeRun:
+    queries: list[str]
+    candidates_found: int
+    judged: list[tuple[Verdict, RepoInfo, float]]
+    errors: int
+
+
+class Engine:
+    def __init__(
+        self,
+        gh: Any,
+        llm: LLM,
+        embedder: Embedder,
+        cache: DiskCache | None = None,
+        judge_limit: int = 12,
+        workers: int = 4,
+    ):
+        self.gh = gh
+        self.llm = llm
+        self.embedder = embedder
+        self.cache = cache or DiskCache("/tmp/repotwin-cache", enabled=False)
+        self.judge_limit = judge_limit
+        self.workers = max(1, workers)
+
+    @classmethod
+    def from_settings(cls, settings: Settings | None = None) -> "Engine":
+        settings = settings or Settings.from_env()
+        cache = build_cache(settings)
+        return cls(build_github(settings, cache), build_llm(settings, cache), make_embedder(settings.embed_model), cache)
+
+    # ------------------------------------------------------------------
+    def similar(self, repo_text: str, mode: str = "analogs", limit: int = 8, use_cache: bool = True) -> Result:
+        if mode not in MODES:
+            raise ValueError(f"unknown mode {mode!r}")
+        ref = parse_repo_ref(repo_text)
+        repo = self.gh.get_repo(ref.full_name)
+        key = f"{PIPELINE_VERSION}|{repo.full_name.lower()}|{repo.pushed_at}|{mode}|{limit}"
+        if use_cache:
+            cached = self.cache.get("result", key, max_age=RESULT_TTL)
+            if cached is not None:
+                return Result.from_dict(cached)
+
+        card = extract_card(self.llm, repo)
+        run = self._run_mode(repo, card, mode)
+        shown_mode, notice = mode, None
+        selected = self._select(run, mode, limit)
+
+        if mode == "analogs" and not selected:
+            # Niche repos often have no direct analogs; the same task elsewhere is the useful answer.
+            fallback = self._run_mode(repo, card, "approach")
+            alt = self._select(fallback, "approach", limit)
+            if alt:
+                run = _merge(run, fallback)
+                selected, shown_mode, notice = alt, "approach", FALLBACK_NOTICE
+
+        groups = {m: 0 for m in MODES}
+        for v, _, _ in run.judged:
+            if v.group:
+                groups[v.group] += 1
+
+        result = Result(
+            target={
+                "full_name": repo.full_name, "html_url": repo.html_url, "description": repo.description,
+                "stars": repo.stars, "language": repo.language,
+            },
+            mode=mode,
+            shown_mode=shown_mode,
+            notice=notice,
+            card=card.to_dict(),
+            queries=run.queries,
+            candidates_found=run.candidates_found,
+            judged=len(run.judged),
+            groups=groups,
+            matches=[_to_match(v, info, sim) for v, info, sim in selected],
+            errors=run.errors,
+        )
+        self.cache.set("result", key, result.to_dict())
+        return result
+
+    # ------------------------------------------------------------------
+    def _run_mode(self, repo: RepoInfo, card: TaskCard, mode: str) -> _ModeRun:
+        queries = build_queries(card, mode)
+        hits = collect_candidates(self.gh, queries, exclude=repo.full_name)
+        query_text = {"analogs": card.full_text(), "approach": card.task_text(), "neighbors": card.domain_text()}[mode]
+        shortlist = prefilter(self.embedder, query_text, hits, top_k=self.judge_limit)
+
+        def judge_one(item):
+            hit, sim = item
+            try:
+                cand = self.gh.get_repo(hit.full_name)
+                return judge_candidate(self.llm, repo, card, cand), cand, sim, None
+            except (GitHubError, LLMError) as e:  # RateLimited is a GitHubError too
+                return None, None, sim, e
+
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            outcomes = list(pool.map(judge_one, shortlist))  # keeps shortlist order
+
+        judged, errors, fatal = [], 0, None
+        for verdict, cand, sim, err in outcomes:
+            if err is not None:
+                errors += 1
+                if isinstance(err, (LLMError, RateLimited)):
+                    fatal = err
+                continue
+            judged.append((verdict, cand, sim))
+        if shortlist and not judged and fatal is not None:
+            # LLM down or GitHub limit hit before anything was judged: say so, not "no results".
+            raise fatal
+        return _ModeRun(queries, len(hits), judged, errors)
+
+    @staticmethod
+    def _select(run: _ModeRun, mode: str, limit: int) -> list[tuple[Verdict, RepoInfo, float]]:
+        picked = [t for t in run.judged if t[0].group == mode]
+        picked.sort(key=lambda t: (-t[0].score, -t[2]))
+        return picked[:limit]
+
+
+def _merge(a: _ModeRun, b: _ModeRun) -> _ModeRun:
+    seen = {v.full_name.lower() for v, _, _ in a.judged}
+    extra = [t for t in b.judged if t[0].full_name.lower() not in seen]
+    return _ModeRun(a.queries + [q for q in b.queries if q not in a.queries],
+                    a.candidates_found + b.candidates_found, a.judged + extra, a.errors + b.errors)
+
+
+def _to_match(v: Verdict, info: RepoInfo, sim: float) -> Match:
+    return Match(
+        full_name=info.full_name, html_url=info.html_url, description=info.description, stars=info.stars,
+        language=info.language, group=v.group or "", score=v.score, total=v.total, matches=v.matches,
+        reason=v.reason, summary=v.summary, prefilter_score=round(sim, 4), differences=list(v.differences),
+    )

@@ -1,0 +1,106 @@
+"""LLM judge: for one candidate decide same_task / same_domain and compare a
+fixed checklist. The checklist gives an honest score ("5 of 7 match"),
+which we show instead of a fake "% similar"."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+from .card import TaskCard, repo_digest
+from .github import RepoInfo
+from .llm import LLM
+
+LLM_FIELDS = ("problem", "inputs", "outputs", "users", "approach", "domain")
+CHECK_FIELDS = LLM_FIELDS + ("stack",)  # "stack" is computed, not asked
+
+JUDGE_SYSTEM = """You judge whether a CANDIDATE GitHub repository is similar to a TARGET project.
+TARGET is given as a task card. CANDIDATE is given as raw repository text.
+
+Answer two SEPARATE questions:
+- same_task: would a user of TARGET accept CANDIDATE as a solution to the same problem
+  (same kind of inputs -> same kind of outputs), even if it is for another subject area?
+  Sharing a buzzword, a library, a field or a language is NOT the same task.
+- same_domain: is CANDIDATE about the same subject area / human language / data / audience as TARGET?
+
+Then compare field by field. A field is true only if it is clearly the same for both.
+Judge only from the candidate text. If it is too thin to tell, answer false.
+
+Return ONLY a JSON object:
+{
+  "candidate_summary": "one sentence: what the candidate does",
+  "same_task": true or false,
+  "same_domain": true or false,
+  "matches": {"problem": bool, "inputs": bool, "outputs": bool, "users": bool, "approach": bool, "domain": bool},
+  "reason": "one short sentence explaining the verdict"
+}"""
+
+GROUPS = {(True, True): "analogs", (True, False): "approach", (False, True): "neighbors"}
+
+
+def group_for(same_task: bool, same_domain: bool) -> str | None:
+    return GROUPS.get((same_task, same_domain))
+
+
+def to_bool(v: Any) -> bool:
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return v != 0
+    if isinstance(v, str):
+        return v.strip().lower() in {"true", "yes", "y", "1"}
+    return False
+
+
+def same_stack(a: RepoInfo, b: RepoInfo) -> bool:
+    return bool(a.language and b.language and a.language.lower() == b.language.lower())
+
+
+@dataclass
+class Verdict:
+    full_name: str
+    same_task: bool
+    same_domain: bool
+    matches: dict[str, bool]
+    reason: str
+    summary: str
+    group: str | None
+    score: int
+    total: int = len(CHECK_FIELDS)
+    differences: list[dict[str, str]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Verdict":
+        return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
+
+
+def judge_prompt(target: RepoInfo, card: TaskCard, cand: RepoInfo) -> str:
+    card_json = json.dumps(card.to_dict(), ensure_ascii=False, indent=1)
+    return (
+        f"TARGET ({target.full_name}) task card:\n{card_json}\n\n"
+        f"CANDIDATE:\n{repo_digest(cand, readme_chars=3000, tree_items=40)}"
+    )
+
+
+def judge_candidate(llm: LLM, target: RepoInfo, card: TaskCard, cand: RepoInfo) -> Verdict:
+    data = llm.complete_json(JUDGE_SYSTEM, judge_prompt(target, card, cand))
+    same_task = to_bool(data.get("same_task"))
+    same_domain = to_bool(data.get("same_domain"))
+    raw = data.get("matches") if isinstance(data.get("matches"), dict) else {}
+    matches = {f: to_bool(raw.get(f)) for f in LLM_FIELDS}
+    matches["domain"] = same_domain  # keep the checklist consistent with the verdict
+    matches["stack"] = same_stack(target, cand)
+    return Verdict(
+        full_name=cand.full_name,
+        same_task=same_task,
+        same_domain=same_domain,
+        matches=matches,
+        reason=" ".join(str(data.get("reason") or "").split())[:300],
+        summary=" ".join(str(data.get("candidate_summary") or "").split())[:300],
+        group=group_for(same_task, same_domain),
+        score=sum(matches.values()),
+    )
