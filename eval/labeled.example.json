@@ -1,0 +1,13 @@
+[
+  {
+    "repo": "OWNER/YOUR-REPO",
+    "mode": "analogs",
+    "relevant": ["OWNER/KNOWN-ANALOG-1", "OWNER/KNOWN-ANALOG-2"],
+    "note": "Copy this file to eval/labeled.json and replace with 20-50 repos whose answers you know. Good sources: the same narrow category of an awesome-list."
+  },
+  {
+    "repo": "OWNER/YOUR-REPO",
+    "mode": "approach",
+    "relevant": ["OWNER/SAME-TASK-OTHER-DOMAIN"]
+  }
+]

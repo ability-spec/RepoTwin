@@ -75,6 +75,30 @@ def cmd_similar(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    from .evaluate import evaluate, load_labeled, write_review_csv
+    from .pipeline import Engine
+
+    try:
+        items = load_labeled(args.labeled)
+    except ValueError as e:  # bad JSON or bad item; real bugs elsewhere still show a traceback
+        print(f"error: {args.labeled}: {e}", file=sys.stderr)
+        return 1
+    report = evaluate(Engine.from_settings(), items, k=args.k)
+    for r in report["rows"]:
+        status = f"ERROR {r.error}" if r.error else f"{r.hits}/{len(r.relevant)} labeled found"
+        print(f"{r.repo:<45} {r.mode:<10} {status}")
+    k = report["k"]
+    print(f"\nitems {report['items']}, errors {report['errors']}")
+    print(f"precision@{k} {report[f'precision@{k}']}  (lower bound: labels are incomplete)")
+    print(f"recall@{k}    {report[f'recall@{k}']}")
+    print(f"hit@{k}       {report[f'hit@{k}']}")
+    if args.review:
+        write_review_csv(report["rows"], args.review)
+        print(f"review sheet: {args.review} (fill the 'correct' column by hand)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="repotwin", description="Find repos that solve the same task.")
     sub = p.add_subparsers(dest="command", required=True)
@@ -93,6 +117,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true")
     s.add_argument("--no-cache", action="store_true", help="recompute even if a cached result exists")
     s.set_defaults(func=cmd_similar)
+
+    e = sub.add_parser("eval", help="measure quality on a labeled set")
+    e.add_argument("labeled", help="path to labeled.json (see eval/labeled.example.json)")
+    e.add_argument("--k", type=int, default=5)
+    e.add_argument("--review", metavar="CSV", help="also write a CSV to check results by hand")
+    e.set_defaults(func=cmd_eval)
     return p
 
 
@@ -108,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
     except GitHubError as e:
         print(f"error: GitHub: {e}", file=sys.stderr)
+    except FileNotFoundError as e:
+        print(f"error: {e}", file=sys.stderr)
     except LLMError as e:
         print(f"error: LLM: {e}\nIs your LLM server running? Check LLM_BASE_URL / LLM_MODEL in .env", file=sys.stderr)
     return 1
