@@ -25,6 +25,10 @@ RESULT_TTL = 24 * 3600
 PIPELINE_VERSION = "v1"  # bump when prompts/logic change, to invalidate cached results
 
 FALLBACK_NOTICE = "No direct analogs found. Showing projects that solve the same task in other domains."
+EMPTY_CARD_NOTICE = (
+    "Could not work out what this repo does (no usable keywords from its README), so nothing was searched. "
+    "This is a problem on our side, not proof that no similar projects exist."
+)
 
 
 @dataclass
@@ -97,7 +101,10 @@ class Engine:
     def from_settings(cls, settings: Settings | None = None) -> "Engine":
         settings = settings or Settings.from_env()
         cache = build_cache(settings)
-        return cls(build_github(settings, cache), build_llm(settings, cache), make_embedder(settings.embed_model), cache)
+        return cls(
+            build_github(settings, cache), build_llm(settings, cache), make_embedder(settings.embed_model), cache,
+            workers=settings.llm_workers,
+        )
 
     # ------------------------------------------------------------------
     def similar(
@@ -119,12 +126,24 @@ class Engine:
             if cached is not None:
                 return Result.from_dict(cached)
 
+        refresh_before = getattr(self.llm, "refresh", None)
+        if not use_cache and refresh_before is not None:
+            self.llm.refresh = True  # really recompute, don't replay cached LLM answers
+        try:
+            return self._compute(repo, mode, limit, compare_top, key)
+        finally:
+            if refresh_before is not None:
+                self.llm.refresh = refresh_before
+
+    def _compute(self, repo: RepoInfo, mode: str, limit: int, compare_top: int, key: str) -> Result:
         card = extract_card(self.llm, repo)
         run = self._run_mode(repo, card, mode)
         shown_mode, notice = mode, None
         selected = self._select(run, mode, limit)
 
-        if mode == "analogs" and not selected:
+        if not run.queries:
+            notice = EMPTY_CARD_NOTICE
+        elif mode == "analogs" and not selected:
             # Niche repos often have no direct analogs; the same task elsewhere is the useful answer.
             fallback = self._run_mode(repo, card, "approach")
             alt = self._select(fallback, "approach", limit)
@@ -159,7 +178,8 @@ class Engine:
             matches=[_to_match(v, info, sim) for v, info, sim in selected],
             errors=run.errors,
         )
-        self.cache.set("result", key, result.to_dict())
+        if run.queries:  # don't cache a failure for 24h
+            self.cache.set("result", key, result.to_dict())
         return result
 
     # ------------------------------------------------------------------

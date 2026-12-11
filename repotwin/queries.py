@@ -20,7 +20,9 @@ MODE_LABELS = {
     "approach": "Same task, other domains",
     "neighbors": "Same domain, other tasks",
 }
-QUALIFIERS = "archived:false"
+# Without in:readme GitHub only searches name/description/topics, and small repos
+# often have an empty description: their README is where the words are.
+QUALIFIERS = "in:name,description,topics,readme archived:false"
 
 _ALLOWED = re.compile(r"[^\w\s+#.-]", re.UNICODE)
 
@@ -40,10 +42,12 @@ def build_queries(card: TaskCard, mode: str, max_queries: int = 4) -> list[str]:
     raw: list[str] = []
     if mode == "analogs":
         if domain:
-            for t in task[:2]:
+            # every word must match, so combined queries use at most 2 task words + the domain
+            short = [" ".join(t.split()[:2]) for t in task]
+            for t in short[:2]:
                 raw.append(f"{t} {domain[0]}")
-            if len(domain) > 1 and task:
-                raw.append(f"{task[0]} {domain[1]}")
+            if len(domain) > 1 and short:
+                raw.append(f"{short[0]} {domain[1]}")
         raw.extend(task[:1])  # safety net: plain task query
     elif mode == "approach":
         raw.extend(task[:max_queries])

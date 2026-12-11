@@ -2,7 +2,7 @@ import pytest
 
 from repotwin.card import TaskCard
 from repotwin.github import GitHubError, RateLimited, SearchHit
-from repotwin.queries import build_queries, collect_candidates
+from repotwin.queries import QUALIFIERS, build_queries, collect_candidates
 
 CARD = TaskCard(
     task_keywords=["TTS benchmark", "speech synthesis evaluation metrics suite", "voice: quality"],
@@ -12,21 +12,23 @@ CARD = TaskCard(
 
 def test_analogs_mix_task_and_domain():
     qs = build_queries(CARD, "analogs")
-    assert qs[0] == "tts benchmark uzbek archived:false"
-    assert "speech synthesis evaluation uzbek archived:false" in qs  # task part capped at 3 words
-    assert "tts benchmark low-resource languages archived:false" in qs
-    assert qs[-1] == "tts benchmark archived:false"
+    assert qs[0] == f"tts benchmark uzbek {QUALIFIERS}"
+    assert f"speech synthesis uzbek {QUALIFIERS}" in qs  # combined: max 2 task words
+    assert f"tts benchmark low-resource languages {QUALIFIERS}" in qs
+    assert qs[-1] == f"tts benchmark {QUALIFIERS}"  # plain task query keeps 3 words
     assert len(qs) <= 4
+    assert "in:" in QUALIFIERS and "readme" in QUALIFIERS
 
 
 def test_approach_has_no_domain_words():
     qs = build_queries(CARD, "approach")
     assert all("uzbek" not in q and "kazakh" not in q for q in qs)
-    assert "voice quality archived:false" in qs  # ':' stripped, no fake qualifier
+    assert f"voice quality {QUALIFIERS}" in qs  # ':' stripped, no fake qualifier
+    assert f"speech synthesis evaluation {QUALIFIERS}" in qs
 
 
 def test_neighbors_are_domain_only():
-    assert build_queries(CARD, "neighbors")[0] == "uzbek archived:false"
+    assert build_queries(CARD, "neighbors")[0] == f"uzbek {QUALIFIERS}"
 
 
 def test_unknown_mode():

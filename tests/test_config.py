@@ -4,13 +4,14 @@ from repotwin.config import Settings
 
 
 def test_defaults_without_env(monkeypatch, tmp_path):
-    for k in ["GITHUB_TOKEN", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "EMBED_MODEL", "CACHE_DIR", "LLM_TIMEOUT"]:
+    for k in ["LLM_WORKERS", "GITHUB_TOKEN", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "EMBED_MODEL", "CACHE_DIR", "LLM_TIMEOUT"]:
         monkeypatch.delenv(k, raising=False)
     s = Settings.from_env(dotenv=tmp_path / "missing.env")
     assert s.github_token is None
     assert s.llm_base_url == "http://localhost:11434/v1"
     assert s.embed_model is None
     assert s.cache_dir == Path(".cache/repotwin")
+    assert s.llm_workers == 2
 
 
 def test_dotenv_does_not_override_real_env(monkeypatch, tmp_path):

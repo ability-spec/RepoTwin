@@ -20,3 +20,9 @@ def test_similar_prints_result(tmp_path, monkeypatch, capsys):
 def test_errors_exit_1(capsys):
     assert cli.main(["similar", "nope"]) == 1
     assert "error" in capsys.readouterr().err
+
+
+def test_limit_must_be_positive(capsys):
+    import pytest
+    with pytest.raises(SystemExit):
+        cli.main(["similar", "me/uz-tts-bench", "--limit", "0"])

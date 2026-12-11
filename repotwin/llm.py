@@ -102,11 +102,12 @@ class CachedLLM:
         self.cache = cache
         self.model_id = model_id
         self.calls = 0  # real (uncached) calls, handy for cost tracking
+        self.refresh = False  # True: ignore cached answers (still writes new ones)
         self._lock = threading.Lock()
 
     def complete_json(self, system: str, user: str) -> dict[str, Any]:
         key = json.dumps([self.model_id, system, user], ensure_ascii=False)
-        cached = self.cache.get("llm", key)
+        cached = None if self.refresh else self.cache.get("llm", key)
         if isinstance(cached, dict):
             return cached
         with self._lock:  # the pipeline judges candidates in parallel threads

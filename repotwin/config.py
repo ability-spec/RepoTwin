@@ -34,6 +34,7 @@ class Settings:
     llm_api_key: str = "ollama"
     llm_model: str = "qwen2.5:7b-instruct"
     llm_timeout: float = 120.0
+    llm_workers: int = 2  # parallel judge calls; 1-2 for local Ollama, 4-8 for hosted APIs
     embed_model: str | None = None
     cache_dir: Path = Path(".cache/repotwin")
 
@@ -47,6 +48,7 @@ class Settings:
             llm_api_key=_env("LLM_API_KEY", cls.llm_api_key) or "",
             llm_model=_env("LLM_MODEL", cls.llm_model) or cls.llm_model,
             llm_timeout=float(_env("LLM_TIMEOUT", str(cls.llm_timeout)) or cls.llm_timeout),
+            llm_workers=max(1, int(_env("LLM_WORKERS", str(cls.llm_workers)) or cls.llm_workers)),
             embed_model=_env("EMBED_MODEL"),
             cache_dir=Path(_env("CACHE_DIR", str(cls.cache_dir)) or cls.cache_dir),
         )

@@ -4,7 +4,7 @@ from repotwin.cache import DiskCache
 from repotwin.embed import HashingEmbedder
 from repotwin.github import RateLimited
 from repotwin.llm import LLMError
-from repotwin.pipeline import FALLBACK_NOTICE, Engine, Result
+from repotwin.pipeline import EMPTY_CARD_NOTICE, FALLBACK_NOTICE, Engine, Result
 
 from .fakes import FakeGitHub, FakeLLM
 
@@ -84,3 +84,35 @@ def test_rate_limit_mid_way_keeps_partial(tmp_path):
 def test_bad_mode(tmp_path):
     with pytest.raises(ValueError):
         engine(tmp_path).similar("me/uz-tts-bench", mode="best")
+
+
+def test_empty_card_gives_notice_and_is_not_cached(tmp_path):
+    class NoKeywords(FakeLLM):
+        def complete_json(self, system, user):
+            data = super().complete_json(system, user)
+            if "task_keywords" in data:
+                data = {**data, "task_keywords": [], "domain_keywords": []}
+            return data
+
+    e = engine(tmp_path, llm=NoKeywords())
+    r = e.similar("me/uz-tts-bench")
+    assert r.matches == [] and r.notice == EMPTY_CARD_NOTICE
+    assert e.cache.get("result", "anything") is None
+    import os
+    assert not os.path.isdir(tmp_path / "result")
+
+
+def test_no_cache_also_bypasses_llm_cache(tmp_path):
+    from repotwin.llm import CachedLLM
+
+    inner = FakeLLM()
+    cache = DiskCache(tmp_path)
+    llm = CachedLLM(inner, cache, "m")
+    e = Engine(FakeGitHub(), llm, HashingEmbedder(), cache, workers=1)
+    e.similar("me/uz-tts-bench")
+    n = inner.calls
+    e.similar("me/uz-tts-bench")
+    assert inner.calls == n  # fully cached
+    e.similar("me/uz-tts-bench", use_cache=False)
+    assert inner.calls == 2 * n  # every LLM call really repeated
+    assert llm.refresh is False  # restored afterwards

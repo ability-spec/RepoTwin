@@ -97,7 +97,7 @@ class TaskCard:
         return self.task_text() + " | " + self.domain_text()
 
 
-def repo_digest(repo: RepoInfo, readme_chars: int = 6000, tree_items: int = 80) -> str:
+def repo_digest(repo: RepoInfo, readme_chars: int = 5000, tree_items: int = 50) -> str:
     """Compact text view of a repo for the LLM."""
     langs = ", ".join(sorted(repo.languages, key=repo.languages.get, reverse=True)[:5]) or (repo.language or "unknown")
     parts = [

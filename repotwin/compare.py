@@ -42,7 +42,7 @@ def _mentioned(feature: str, other_words: set[str]) -> bool:
     return bool(tokens) and all(t in other_words for t in tokens)
 
 
-def compare_readmes(llm: LLM, target: RepoInfo, cand: RepoInfo, chars: int = 5000, max_items: int = 6) -> list[dict[str, str]]:
+def compare_readmes(llm: LLM, target: RepoInfo, cand: RepoInfo, chars: int = 4000, max_items: int = 6) -> list[dict[str, str]]:
     if not target.readme.strip() or not cand.readme.strip():
         return []
     user = f"README A ({target.full_name}):\n{target.readme[:chars]}\n\nREADME B ({cand.full_name}):\n{cand.readme[:chars]}"

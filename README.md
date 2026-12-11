@@ -53,7 +53,12 @@ LLM: any OpenAI-compatible endpoint. Free local option on your GPU:
 
 ```bash
 ollama pull qwen2.5:7b-instruct      # default in .env.example
+OLLAMA_CONTEXT_LENGTH=8192 ollama serve
 ```
+
+Without `OLLAMA_CONTEXT_LENGTH`, Ollama on an 8 GB GPU uses a 4096-token context and
+silently cuts long prompts (the OpenAI-compatible endpoint can't raise it per request).
+If cards suddenly look like nonsense, check this first, then rerun with `--no-cache`.
 
 ## Use
 
@@ -65,6 +70,17 @@ python -m repotwin eval eval/labeled.json --k 5 --review eval/results/review.csv
 uvicorn repotwin.web:app --reload
 # open http://127.0.0.1:8000/ability-spec/central-asian-voice-benchmark
 ```
+
+## Deploying
+
+Behind a reverse proxy (Render, Fly, Nginx, Cloudflare) every request comes from the proxy's IP,
+so the per-IP limit would hit everyone at once. Let uvicorn read the real client IP:
+
+```bash
+uvicorn repotwin.web:app --host 0.0.0.0 --proxy-headers --forwarded-allow-ips="*"
+```
+
+Only use `"*"` when the app is reachable *only* through your proxy.
 
 ## Cost and limits
 

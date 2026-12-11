@@ -34,6 +34,13 @@ def cmd_card(args: argparse.Namespace) -> int:
     return 0
 
 
+def _positive(text: str) -> int:
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be >= 1")
+    return n
+
+
 def _print_result(result) -> None:
     t = result.target
     print(f"{t['full_name']}  ★{t['stars']}  {t['html_url']}")
@@ -111,7 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("similar", help="find similar repos")
     s.add_argument("repo", help="owner/repo or a GitHub URL")
     s.add_argument("--mode", choices=MODES, default="analogs")
-    s.add_argument("--limit", type=int, default=8)
+    s.add_argument("--limit", type=_positive, default=8)
     s.add_argument("--compare", type=int, default=0, metavar="N",
                    help="list README differences for the top N matches (1 LLM call each)")
     s.add_argument("--json", action="store_true")
@@ -120,7 +127,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     e = sub.add_parser("eval", help="measure quality on a labeled set")
     e.add_argument("labeled", help="path to labeled.json (see eval/labeled.example.json)")
-    e.add_argument("--k", type=int, default=5)
+    e.add_argument("--k", type=_positive, default=5)
     e.add_argument("--review", metavar="CSV", help="also write a CSV to check results by hand")
     e.set_defaults(func=cmd_eval)
     return p
