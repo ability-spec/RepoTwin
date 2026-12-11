@@ -15,7 +15,7 @@ def test_to_bool():
     assert not to_bool("no") and not to_bool(None) and not to_bool("maybe") and not to_bool([1])
 
 
-def test_judge_checklist_is_consistent_and_stack_is_computed():
+def test_judge_checklist_is_consistent_and_language_is_computed():
     target = RepoInfo(full_name="me/a", html_url="", language="Python")
     cand = RepoInfo(full_name="x/b", html_url="", language="python", readme="hello")
 
@@ -24,14 +24,14 @@ def test_judge_checklist_is_consistent_and_stack_is_computed():
             assert "me/a" in user and "x/b" in user
             return {
                 "same_task": "true", "same_domain": False,
-                "matches": {"problem": True, "inputs": "yes", "domain": True, "stack": False},
+                "matches": {"problem": True, "inputs": "yes", "domain": True, "language": False},
                 "reason": "  same   task ", "candidate_summary": "does b",
             }
 
     v = judge_candidate(LLM(), target, TaskCard(), cand)
     assert v.group == "approach"
     assert v.matches["domain"] is False  # forced to agree with same_domain
-    assert v.matches["stack"] is True  # computed from languages, LLM value ignored
+    assert v.matches["language"] is True  # computed from GitHub data, LLM value ignored
     assert v.matches["outputs"] is False  # missing -> False
     assert v.score == 3 and v.total == 7
     assert v.reason == "same task"

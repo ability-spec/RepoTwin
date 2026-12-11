@@ -11,9 +11,13 @@ from typing import Any
 from .card import TaskCard, repo_digest
 from .github import RepoInfo
 from .llm import LLM
+from .safety import untrusted, with_rule
 
 LLM_FIELDS = ("problem", "inputs", "outputs", "users", "approach", "domain")
-CHECK_FIELDS = LLM_FIELDS + ("stack",)  # "stack" is computed, not asked
+# "language" = same primary programming language, computed from GitHub data, not asked.
+# (It used to be called "stack", which promised more than it checks: two Python repos
+# can have completely different libraries and architecture.)
+CHECK_FIELDS = LLM_FIELDS + ("language",)
 
 JUDGE_SYSTEM = """You judge whether a CANDIDATE GitHub repository is similar to a TARGET project.
 TARGET is given as a task card. CANDIDATE is given as raw repository text.
@@ -53,7 +57,7 @@ def to_bool(v: Any) -> bool:
     return False
 
 
-def same_stack(a: RepoInfo, b: RepoInfo) -> bool:
+def same_language(a: RepoInfo, b: RepoInfo) -> bool:
     return bool(a.language and b.language and a.language.lower() == b.language.lower())
 
 
@@ -81,19 +85,20 @@ class Verdict:
 def judge_prompt(target: RepoInfo, card: TaskCard, cand: RepoInfo) -> str:
     card_json = json.dumps(card.to_dict(), ensure_ascii=False, indent=1)
     return (
-        f"TARGET ({target.full_name}) task card:\n{card_json}\n\n"
+        # the card was written by the model from untrusted text, so it is wrapped too
+        f"TARGET ({target.full_name}) task card:\n{untrusted(card_json)}\n\n"
         f"CANDIDATE:\n{repo_digest(cand, readme_chars=3000, tree_items=40)}"
     )
 
 
 def judge_candidate(llm: LLM, target: RepoInfo, card: TaskCard, cand: RepoInfo) -> Verdict:
-    data = llm.complete_json(JUDGE_SYSTEM, judge_prompt(target, card, cand))
+    data = llm.complete_json(with_rule(JUDGE_SYSTEM), judge_prompt(target, card, cand))
     same_task = to_bool(data.get("same_task"))
     same_domain = to_bool(data.get("same_domain"))
     raw = data.get("matches") if isinstance(data.get("matches"), dict) else {}
     matches = {f: to_bool(raw.get(f)) for f in LLM_FIELDS}
     matches["domain"] = same_domain  # keep the checklist consistent with the verdict
-    matches["stack"] = same_stack(target, cand)
+    matches["language"] = same_language(target, cand)
     return Verdict(
         full_name=cand.full_name,
         same_task=same_task,

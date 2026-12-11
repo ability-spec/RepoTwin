@@ -16,7 +16,7 @@ class OneShot:
         self.answer = answer
 
     def complete_json(self, system, user):
-        assert system == COMPARE_SYSTEM
+        assert system.startswith(COMPARE_SYSTEM) and "untrusted" in system
         return self.answer
 
 

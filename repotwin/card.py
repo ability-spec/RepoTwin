@@ -8,6 +8,7 @@ from typing import Any
 
 from .github import RepoInfo
 from .llm import LLM
+from .safety import untrusted, with_rule
 
 CARD_SYSTEM = """You analyse GitHub repositories for a search engine that finds projects solving the SAME TASK.
 Describe the repository below. Keep TWO things strictly separate:
@@ -101,7 +102,6 @@ def repo_digest(repo: RepoInfo, readme_chars: int = 5000, tree_items: int = 50) 
     """Compact text view of a repo for the LLM."""
     langs = ", ".join(sorted(repo.languages, key=repo.languages.get, reverse=True)[:5]) or (repo.language or "unknown")
     parts = [
-        f"Repository: {repo.full_name}",
         f"Description: {repo.description or '(none)'}",
         f"Topics: {', '.join(repo.topics) or '(none)'}",
         f"Languages: {langs}",
@@ -110,8 +110,9 @@ def repo_digest(repo: RepoInfo, readme_chars: int = 5000, tree_items: int = 50) 
         parts.append("Files:\n" + "\n".join(repo.tree[:tree_items]))
     readme = repo.readme.strip()
     parts.append("README:\n" + (readme[:readme_chars] if readme else "(no README)"))
-    return "\n\n".join(parts)
+    # full_name comes from GitHub and is validated; everything else is the repo author's text
+    return f"Repository: {repo.full_name}\n" + untrusted("\n\n".join(parts))
 
 
 def extract_card(llm: LLM, repo: RepoInfo) -> TaskCard:
-    return TaskCard.from_dict(llm.complete_json(CARD_SYSTEM, repo_digest(repo)))
+    return TaskCard.from_dict(llm.complete_json(with_rule(CARD_SYSTEM), repo_digest(repo)))

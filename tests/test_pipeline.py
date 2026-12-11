@@ -26,10 +26,10 @@ def test_modes_return_their_group(tmp_path, mode, expected):
     assert r.matches[0].total == 7
 
 
-def test_scores_and_stack(tmp_path):
+def test_scores_and_language(tmp_path):
     r = engine(tmp_path).similar("me/uz-tts-bench", mode="analogs")
     m = r.matches[0]
-    assert m.matches["stack"] is True and m.score == 7
+    assert m.matches["language"] is True and m.score == 7
 
 
 def test_result_cache(tmp_path):

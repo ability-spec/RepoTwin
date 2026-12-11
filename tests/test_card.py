@@ -40,7 +40,7 @@ def test_digest_contains_key_parts():
 def test_extract_card_uses_card_prompt():
     class FakeLLM:
         def complete_json(self, system, user):
-            assert system == CARD_SYSTEM
+            assert system.startswith(CARD_SYSTEM) and "untrusted" in system
             assert "acme/voice-bench" in user
             return {"problem": "benchmark TTS", "task_keywords": ["tts benchmark"], "domain_keywords": ["uzbek"]}
 

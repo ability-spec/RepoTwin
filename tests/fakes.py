@@ -62,14 +62,14 @@ class FakeLLM:
 
     def complete_json(self, system, user):
         self.calls += 1
-        if system == CARD_SYSTEM:
+        if system.startswith(CARD_SYSTEM):
             return {
                 "problem": "benchmark text-to-speech models", "inputs": "audio", "outputs": "scores",
                 "users": "ML researchers", "approach": "MOS and CER metrics", "domain": "Uzbek speech",
                 "task_keywords": ["tts benchmark", "speech synthesis evaluation"],
                 "domain_keywords": ["uzbek", "kazakh"], "features": ["MOS", "CER", "leaderboard"],
             }
-        if system == JUDGE_SYSTEM:
+        if system.startswith(JUDGE_SYSTEM):
             name = next(n for n in CANDIDATES if f"Repository: {n}\n" in user)
             _, task, dom, _, _ = CANDIDATES[name]
             return {

@@ -13,6 +13,7 @@ import re
 
 from .github import RepoInfo
 from .llm import LLM
+from .safety import untrusted, with_rule
 
 COMPARE_SYSTEM = """You compare two GitHub READMEs: README A (the user's project) and README B (a similar project).
 List concrete capabilities or features that are mentioned in ONE README and NOT mentioned in the other.
@@ -45,8 +46,11 @@ def _mentioned(feature: str, other_words: set[str]) -> bool:
 def compare_readmes(llm: LLM, target: RepoInfo, cand: RepoInfo, chars: int = 4000, max_items: int = 6) -> list[dict[str, str]]:
     if not target.readme.strip() or not cand.readme.strip():
         return []
-    user = f"README A ({target.full_name}):\n{target.readme[:chars]}\n\nREADME B ({cand.full_name}):\n{cand.readme[:chars]}"
-    data = llm.complete_json(COMPARE_SYSTEM, user)
+    user = (
+        f"README A ({target.full_name}):\n{untrusted(target.readme[:chars])}\n\n"
+        f"README B ({cand.full_name}):\n{untrusted(cand.readme[:chars])}"
+    )
+    data = llm.complete_json(with_rule(COMPARE_SYSTEM), user)
     items = data.get("differences")
     if not isinstance(items, list):
         return []

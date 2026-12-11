@@ -22,7 +22,7 @@ from .queries import MODES, build_queries, collect_candidates
 from .repo_ref import parse_repo_ref
 
 RESULT_TTL = 24 * 3600
-PIPELINE_VERSION = "v1"  # bump when prompts/logic change, to invalidate cached results
+PIPELINE_VERSION = "v2"  # bump when prompts/logic change, to invalidate cached results
 
 FALLBACK_NOTICE = "No direct analogs found. Showing projects that solve the same task in other domains."
 EMPTY_CARD_NOTICE = (

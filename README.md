@@ -22,7 +22,7 @@ works for small repos with no stars.
 ## Honest output, by design
 
 - **No fake percentages.** A 7-point checklist (problem, inputs, outputs, users, approach,
-  domain, stack) gives "5/7 match", and you can see which points matched.
+  domain, programming language) gives "5/7 match", and you can see which points matched.
 - **"They have X, not found in yours"** only appears with a verbatim README quote that we
   verify; invented features are dropped. We say "not found in README", because a README
   isn't the code.
