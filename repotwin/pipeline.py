@@ -11,6 +11,7 @@ from typing import Any
 
 from .cache import DiskCache
 from .card import TaskCard, extract_card
+from .compare import compare_readmes
 from .config import Settings
 from .embed import Embedder, make_embedder, prefilter
 from .factory import build_cache, build_github, build_llm
@@ -99,12 +100,20 @@ class Engine:
         return cls(build_github(settings, cache), build_llm(settings, cache), make_embedder(settings.embed_model), cache)
 
     # ------------------------------------------------------------------
-    def similar(self, repo_text: str, mode: str = "analogs", limit: int = 8, use_cache: bool = True) -> Result:
+    def similar(
+        self,
+        repo_text: str,
+        mode: str = "analogs",
+        limit: int = 8,
+        compare_top: int = 0,
+        use_cache: bool = True,
+    ) -> Result:
+        """compare_top: for the best N matches also list README differences (1 extra LLM call each)."""
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode!r}")
         ref = parse_repo_ref(repo_text)
         repo = self.gh.get_repo(ref.full_name)
-        key = f"{PIPELINE_VERSION}|{repo.full_name.lower()}|{repo.pushed_at}|{mode}|{limit}"
+        key = f"{PIPELINE_VERSION}|{repo.full_name.lower()}|{repo.pushed_at}|{mode}|{limit}|{compare_top}"
         if use_cache:
             cached = self.cache.get("result", key, max_age=RESULT_TTL)
             if cached is not None:
@@ -122,6 +131,12 @@ class Engine:
             if alt:
                 run = _merge(run, fallback)
                 selected, shown_mode, notice = alt, "approach", FALLBACK_NOTICE
+
+        for verdict, cand, _ in selected[:compare_top]:
+            try:
+                verdict.differences = compare_readmes(self.llm, repo, cand)
+            except LLMError:
+                verdict.differences = []  # comparison is a bonus; never fail the request on it
 
         groups = {m: 0 for m in MODES}
         for v, _, _ in run.judged:

@@ -50,6 +50,8 @@ def _print_result(result) -> None:
         print(f"    {m.summary or m.description}")
         print(f"    why: {m.reason}")
         print(f"    {checks}")
+        for d in m.differences:
+            print(f"    - {d['label']}: {d['feature']}  (\"{d['quote']}\")")
     g = result.groups
     print(
         f"\nsearched {result.candidates_found} repos, judged {result.judged}: "
@@ -63,7 +65,9 @@ def cmd_similar(args: argparse.Namespace) -> int:
     from .pipeline import Engine  # heavier import, only when needed
 
     engine = Engine.from_settings()
-    result = engine.similar(args.repo, mode=args.mode, limit=args.limit, use_cache=not args.no_cache)
+    result = engine.similar(
+        args.repo, mode=args.mode, limit=args.limit, compare_top=args.compare, use_cache=not args.no_cache
+    )
     if args.json:
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     else:
@@ -84,6 +88,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("repo", help="owner/repo or a GitHub URL")
     s.add_argument("--mode", choices=MODES, default="analogs")
     s.add_argument("--limit", type=int, default=8)
+    s.add_argument("--compare", type=int, default=0, metavar="N",
+                   help="list README differences for the top N matches (1 LLM call each)")
     s.add_argument("--json", action="store_true")
     s.add_argument("--no-cache", action="store_true", help="recompute even if a cached result exists")
     s.set_defaults(func=cmd_similar)
