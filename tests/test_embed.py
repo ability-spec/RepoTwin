@@ -1,4 +1,6 @@
-from repotwin.embed import HashingEmbedder, cosine, make_embedder, prefilter, tokenize
+from repotwin.embed import (
+    HashingEmbedder, clean_readme, cosine, make_embedder, prefilter, shortlist, stage_one, tokenize,
+)
 from repotwin.github import SearchHit
 
 
@@ -35,3 +37,32 @@ def test_prefilter_ranks_relevant_first():
 def test_make_embedder_falls_back(capsys):
     assert isinstance(make_embedder(None), HashingEmbedder)
     assert isinstance(make_embedder("definitely/not-a-real-model-xyz"), HashingEmbedder)
+
+
+def test_clean_readme_strips_noise():
+    raw = (
+        "# Title\n![badge](https://img.shields.io/x.svg) [docs](https://x.io) <img src=a>\n"
+        "```bash\npip install x\n```\nBenchmarks TTS. See https://example.com"
+    )
+    assert clean_readme(raw) == "# Title docs Benchmarks TTS. See"
+    assert len(clean_readme("word " * 1000, limit=50)) <= 50
+
+
+def test_readme_rescues_repo_with_bland_description():
+    bland = hit("x/tools", "misc utilities")  # the real twin, but its description says nothing
+    loud = hit("y/speech", "speech")
+    query = "tts benchmark speech synthesis evaluation uzbek"
+    assert prefilter(HashingEmbedder(), query, [bland, loud], top_k=1)[0][0].full_name == "y/speech"
+    readmes = {"x/tools": "# Tools\nA TTS benchmark: speech synthesis evaluation for Uzbek.", "y/speech": "A todo app."}
+    top = shortlist(HashingEmbedder(), query, [bland, loud], readmes, top_k=1)
+    assert top[0][0].full_name == "x/tools"
+
+
+def test_stage_one_keeps_githubs_top_results():
+    hits = [hit(f"n/r{i}", "unrelated words") for i in range(10)]
+    hits[7].query_rank = 1  # GitHub's #1 for some query, maybe matched on README
+    for i, h in enumerate(hits):
+        if i != 7:
+            h.query_rank = 20
+    pool = stage_one(HashingEmbedder(), "tts benchmark", hits, keep=3, protect_top=5)
+    assert "n/r7" in {h.full_name for h in pool} and len(pool) == 4

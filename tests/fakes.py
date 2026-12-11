@@ -46,6 +46,9 @@ class FakeGitHub:
     def get_repo(self, full_name, details=True):
         return repo(full_name)
 
+    def get_readme(self, full_name):
+        return repo(full_name).readme
+
     def search(self, query, per_page=30):
         self.searches.append(query)
         names = self.only if self.only is not None else list(CANDIDATES)

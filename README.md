@@ -33,7 +33,8 @@ works for small repos with no stars.
 ```
 repo ─► task card (LLM: task vs domain, kept separate)
      ─► mode-specific GitHub search queries
-     ─► ~100 candidates ─► cheap prefilter (embeddings) ─► top 12
+     ─► ~100 candidates ─► stage 1: metadata ranking, keep 30 (+ GitHub's top 5 per query)
+     ─► stage 2: re-rank on metadata + README ─► top 12
      ─► LLM judge per candidate: same_task? same_domain? checklist
      ─► group into tabs ─► top 3 get a verified README comparison
 ```

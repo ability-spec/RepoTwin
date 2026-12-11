@@ -80,11 +80,12 @@ def collect_candidates(
             raise
         except GitHubError:
             continue  # e.g. 422 on an odd query: skip it
-        for h in hits:
+        for rank, h in enumerate(hits, 1):
             name = h.full_name.lower()
             if name in seen or h.fork:
                 continue
             seen.add(name)
+            h.query_rank = rank
             out.append(h)
         if len(out) >= limit:
             break

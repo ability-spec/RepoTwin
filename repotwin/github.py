@@ -67,6 +67,7 @@ class SearchHit:
     stars: int = 0
     fork: bool = False
     archived: bool = False
+    query_rank: int = 0  # position in GitHub's own result list for the query that found it (1 = first)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -162,6 +163,16 @@ class GitHubClient:
             info.tree = self._tree(info.full_name)
         self.cache.set("repo", key, info.to_dict())
         return info
+
+    def get_readme(self, full_name: str) -> str:
+        """README only (1 API call, cached): cheap enough to fetch for ~40 candidates."""
+        key = full_name.lower()
+        cached = self.cache.get("readme", key, max_age=REPO_TTL)
+        if isinstance(cached, str):
+            return cached
+        text = self._readme(full_name)
+        self.cache.set("readme", key, text)
+        return text
 
     def search(self, query: str, per_page: int = 30) -> list[SearchHit]:
         """Repository search (best match order)."""

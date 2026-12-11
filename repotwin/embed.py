@@ -7,6 +7,9 @@ Two embedders:
 - SentenceTransformerEmbedder: real semantic embeddings (pip install -e ".[embed]",
   EMBED_MODEL=BAAI/bge-small-en-v1.5). Runs fine on CPU, faster on your GPU.
 
+Ranking is two-stage (see shortlist()): metadata first, then metadata + README,
+because small repos often have a useless description but a clear README.
+
 Note: these scores are only for ordering. They are NOT "% similar" and never shown as such.
 """
 
@@ -93,12 +96,61 @@ def hit_text(h: SearchHit) -> str:
     return f"{name}. {h.description}. {' '.join(t.replace('-', ' ') for t in h.topics)}"
 
 
-def prefilter(embedder: Embedder, query_text: str, hits: list[SearchHit], top_k: int) -> list[tuple[SearchHit, float]]:
-    """Return the top_k hits by similarity to query_text, best first. Stable for ties."""
+_CODE = re.compile(r"```.*?```", re.DOTALL)
+_IMG = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_HTML = re.compile(r"<[^>]+>")
+_URL = re.compile(r"https?://\S+")
+
+
+def clean_readme(text: str, limit: int = 2000) -> str:
+    """README prose for ranking: no code blocks, badges, link targets, HTML or URLs."""
+    s = _CODE.sub(" ", text)
+    s = _IMG.sub(" ", s)
+    s = _LINK.sub(r"\1", s)
+    s = _HTML.sub(" ", s)
+    s = _URL.sub(" ", s)
+    return " ".join(s.split())[:limit]
+
+
+def prefilter(
+    embedder: Embedder,
+    query_text: str,
+    hits: list[SearchHit],
+    top_k: int,
+    extra: dict[str, str] | None = None,
+) -> list[tuple[SearchHit, float]]:
+    """Return the top_k hits by similarity to query_text, best first. Stable for ties.
+    extra: full_name -> additional text (README) appended to that hit's text."""
     if not hits:
         return []
-    vecs = embedder.embed([query_text] + [hit_text(h) for h in hits])
+    extra = extra or {}
+    texts = [(hit_text(h) + " " + extra.get(h.full_name, "")).strip() for h in hits]
+    vecs = embedder.embed([query_text] + texts)
     q, rest = vecs[0], vecs[1:]
     scored = [(h, cosine(q, v), i) for i, (h, v) in enumerate(zip(hits, rest))]
     scored.sort(key=lambda t: (-t[1], t[2]))
     return [(h, s) for h, s, _ in scored[:top_k]]
+
+
+def stage_one(
+    embedder: Embedder, query_text: str, hits: list[SearchHit], keep: int = 30, protect_top: int = 5
+) -> list[SearchHit]:
+    """Wide first cut on metadata only. GitHub's own top results per query are always kept:
+    GitHub may have matched them on README text that our metadata view can't see."""
+    best = [h for h, _ in prefilter(embedder, query_text, hits, top_k=keep)]
+    names = {h.full_name for h in best}
+    protected = [h for h in hits if 0 < h.query_rank <= protect_top and h.full_name not in names]
+    return best + protected
+
+
+def shortlist(
+    embedder: Embedder,
+    query_text: str,
+    hits: list[SearchHit],
+    readmes: dict[str, str],
+    top_k: int,
+) -> list[tuple[SearchHit, float]]:
+    """Second cut: rank the stage-one pool on metadata + cleaned README."""
+    extra = {name: clean_readme(text) for name, text in readmes.items() if text}
+    return prefilter(embedder, query_text, hits, top_k=top_k, extra=extra)

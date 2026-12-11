@@ -105,3 +105,11 @@ def test_missing_readme_and_empty_repo_are_not_errors(tmp_path):
     gh, _ = make_client(tmp_path, handler, cache=False)
     info = gh.get_repo("acme/voice-bench")
     assert info.readme == "" and info.tree == [] and info.languages == {}
+
+
+def test_get_readme_is_cached(tmp_path):
+    gh, calls = make_client(tmp_path, ok_handler)
+    assert gh.get_readme("acme/voice-bench").startswith("# Voice bench")
+    n = len(calls)
+    gh.get_readme("acme/voice-bench")
+    assert len(calls) == n

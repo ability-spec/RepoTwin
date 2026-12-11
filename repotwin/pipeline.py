@@ -13,7 +13,7 @@ from .cache import DiskCache
 from .card import TaskCard, extract_card
 from .compare import compare_readmes
 from .config import Settings
-from .embed import Embedder, make_embedder, prefilter
+from .embed import Embedder, make_embedder, shortlist, stage_one
 from .factory import build_cache, build_github, build_llm
 from .github import GitHubError, RateLimited, RepoInfo
 from .judge import Verdict, judge_candidate
@@ -88,6 +88,7 @@ class Engine:
         embedder: Embedder,
         cache: DiskCache | None = None,
         judge_limit: int = 12,
+        stage_one_limit: int = 30,
         workers: int = 4,
     ):
         self.gh = gh
@@ -95,6 +96,7 @@ class Engine:
         self.embedder = embedder
         self.cache = cache or DiskCache("/tmp/repotwin-cache", enabled=False)
         self.judge_limit = judge_limit
+        self.stage_one_limit = stage_one_limit
         self.workers = max(1, workers)
 
     @classmethod
@@ -187,7 +189,9 @@ class Engine:
         queries = build_queries(card, mode)
         hits = collect_candidates(self.gh, queries, exclude=repo.full_name)
         query_text = {"analogs": card.full_text(), "approach": card.task_text(), "neighbors": card.domain_text()}[mode]
-        shortlist = prefilter(self.embedder, query_text, hits, top_k=self.judge_limit)
+        pool_hits = stage_one(self.embedder, query_text, hits, keep=self.stage_one_limit)
+        readmes = self._readmes([h.full_name for h in pool_hits])
+        short = shortlist(self.embedder, query_text, pool_hits, readmes, top_k=self.judge_limit)
 
         def judge_one(item):
             hit, sim = item
@@ -198,7 +202,7 @@ class Engine:
                 return None, None, sim, e
 
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            outcomes = list(pool.map(judge_one, shortlist))  # keeps shortlist order
+            outcomes = list(pool.map(judge_one, short))  # keeps shortlist order
 
         judged, errors, fatal = [], 0, None
         for verdict, cand, sim, err in outcomes:
@@ -208,10 +212,23 @@ class Engine:
                     fatal = err
                 continue
             judged.append((verdict, cand, sim))
-        if shortlist and not judged and fatal is not None:
+        if short and not judged and fatal is not None:
             # LLM down or GitHub limit hit before anything was judged: say so, not "no results".
             raise fatal
         return _ModeRun(queries, len(hits), judged, errors)
+
+    def _readmes(self, names: list[str]) -> dict[str, str]:
+        """README per candidate for ranking. Failures just mean 'rank on metadata'."""
+
+        def one(name: str) -> tuple[str, str]:
+            try:
+                return name, self.gh.get_readme(name)
+            except GitHubError:
+                return name, ""
+
+        # GitHub calls are I/O-bound and cached; this does not touch the LLM.
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            return dict(pool.map(one, names))
 
     @staticmethod
     def _select(run: _ModeRun, mode: str, limit: int) -> list[tuple[Verdict, RepoInfo, float]]:

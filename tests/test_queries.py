@@ -63,6 +63,7 @@ def test_collect_dedupes_and_excludes():
     })
     out = collect_candidates(gh, ["q1", "q2", "q3"], exclude="Me/Repo")
     assert [h.full_name for h in out] == ["a/one", "c/two"]
+    assert [h.query_rank for h in out] == [2, 2]  # position in that query's GitHub results
 
 
 def test_rate_limit_keeps_partial_results_or_raises():
