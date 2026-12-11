@@ -5,6 +5,11 @@ labeled.json:
   {"repo": "owner/name", "mode": "analogs", "relevant": ["owner/a", "owner/b"], "note": "optional"}
 ]
 
+Fallback: when "analogs" finds nothing, the user sees "same task, other domains"
+instead. Those rows are scored against the analogs labels (that's what the user got:
+if real analogs exist, missing them IS a failure) but they are counted and also
+excluded in a second set of numbers, so a fallback can't silently blur the metric.
+
 Labels are never complete (there may be good matches you didn't list), so
 precision@k from labels is a LOWER bound. Use --review to dump the top-k into
 a CSV and mark each row by hand: that gives the real precision.
@@ -36,6 +41,11 @@ class ItemScore:
     hit: bool = False
     error: str | None = None
     scores: list[int] = field(default_factory=list)
+    shown_mode: str = ""
+
+    @property
+    def fallback(self) -> bool:
+        return bool(self.shown_mode) and self.shown_mode != self.mode
 
 
 def load_labeled(path: Path | str) -> list[dict[str, Any]]:
@@ -81,17 +91,29 @@ def evaluate(engine: Any, items: list[dict[str, Any]], k: int = 5) -> dict[str, 
         returned = [m.full_name for m in result.matches]
         s = score_item(it["repo"], it["mode"], returned, it["relevant"], k)
         s.scores = [m.score for m in result.matches[:k]]
+        s.shown_mode = result.shown_mode
         rows.append(s)
     ok = [r for r in rows if r.error is None]
-    n = len(ok) or 1
+    direct = [r for r in ok if not r.fallback]
     return {
         "k": k,
         "items": len(rows),
         "errors": len(rows) - len(ok),
-        f"precision@{k}": round(sum(r.precision for r in ok) / n, 3),
-        f"recall@{k}": round(sum(r.recall for r in ok) / n, 3),
-        f"hit@{k}": round(sum(r.hit for r in ok) / n, 3),
+        "fallbacks": len(ok) - len(direct),
+        **_means(ok, k, ""),
+        **_means(direct, k, "_no_fallback"),
         "rows": rows,
+    }
+
+
+def _means(rows: list[ItemScore], k: int, suffix: str) -> dict[str, float | None]:
+    if not rows:
+        return {f"precision@{k}{suffix}": None, f"recall@{k}{suffix}": None, f"hit@{k}{suffix}": None}
+    n = len(rows)
+    return {
+        f"precision@{k}{suffix}": round(sum(r.precision for r in rows) / n, 3),
+        f"recall@{k}{suffix}": round(sum(r.recall for r in rows) / n, 3),
+        f"hit@{k}{suffix}": round(sum(r.hit for r in rows) / n, 3),
     }
 
 
@@ -101,9 +123,9 @@ def write_review_csv(rows: list[ItemScore], path: Path | str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["repo", "mode", "rank", "candidate", "score_of_7", "in_labels", "correct"])
+        w.writerow(["repo", "mode", "shown_mode", "rank", "candidate", "score_of_7", "in_labels", "correct"])
         for r in rows:
             rel = {x.lower() for x in r.relevant}
             for i, cand in enumerate(r.returned, 1):
                 score = r.scores[i - 1] if i - 1 < len(r.scores) else ""
-                w.writerow([r.repo, r.mode, i, cand, score, "yes" if cand.lower() in rel else "", ""])
+                w.writerow([r.repo, r.mode, r.shown_mode, i, cand, score, "yes" if cand.lower() in rel else "", ""])

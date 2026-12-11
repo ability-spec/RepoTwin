@@ -94,12 +94,16 @@ def cmd_eval(args: argparse.Namespace) -> int:
     report = evaluate(Engine.from_settings(), items, k=args.k)
     for r in report["rows"]:
         status = f"ERROR {r.error}" if r.error else f"{r.hits}/{len(r.relevant)} labeled found"
+        if r.fallback:
+            status += f"  (fell back to {r.shown_mode})"
         print(f"{r.repo:<45} {r.mode:<10} {status}")
     k = report["k"]
-    print(f"\nitems {report['items']}, errors {report['errors']}")
-    print(f"precision@{k} {report[f'precision@{k}']}  (lower bound: labels are incomplete)")
-    print(f"recall@{k}    {report[f'recall@{k}']}")
-    print(f"hit@{k}       {report[f'hit@{k}']}")
+    print(f"\nitems {report['items']}, errors {report['errors']}, fallbacks {report['fallbacks']}")
+    print(f"{'':14}{'as shown':>10}{'no fallback':>13}")
+    for name in ("precision", "recall", "hit"):
+        a, b = report[f"{name}@{k}"], report[f"{name}@{k}_no_fallback"]
+        print(f"{name + '@' + str(k):14}{a if a is not None else '-':>10}{b if b is not None else '-':>13}")
+    print("precision is a lower bound: labels are incomplete. Use --review for the real number.")
     if args.review:
         write_review_csv(report["rows"], args.review)
         print(f"review sheet: {args.review} (fill the 'correct' column by hand)")

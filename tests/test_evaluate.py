@@ -37,10 +37,24 @@ def test_evaluate_end_to_end_and_review_csv(tmp_path):
     ]
     report = evaluate(engine, items, k=3)
     assert report["errors"] == 1
+    assert report["fallbacks"] == 0
     assert report["hit@3"] == 0.5
     assert report["recall@3"] == 0.5
+    assert report["hit@3_no_fallback"] == 0.5
     out = tmp_path / "review.csv"
     write_review_csv(report["rows"], out)
     rows = list(csv.reader(out.open()))
     assert rows[0][-1] == "correct"
-    assert rows[1][:6] == ["me/uz-tts-bench", "analogs", "1", "a/uz-voice-eval", "7", "yes"]
+    assert rows[1][:7] == ["me/uz-tts-bench", "analogs", "analogs", "1", "a/uz-voice-eval", "7", "yes"]
+
+
+def test_fallback_rows_are_counted_and_separated(tmp_path):
+    gh = FakeGitHub(only=["b/swahili-tts-bench"])  # no analogs -> falls back to approach
+    engine = Engine(gh, FakeLLM(), HashingEmbedder(), DiskCache(tmp_path))
+    items = [{"repo": "me/uz-tts-bench", "mode": "analogs", "relevant": ["a/uz-voice-eval"]}]
+    report = evaluate(engine, items, k=3)
+    row = report["rows"][0]
+    assert row.fallback and row.shown_mode == "approach"
+    assert report["fallbacks"] == 1
+    assert report["hit@3"] == 0.0  # the real analog was missed: that's a failure
+    assert report["hit@3_no_fallback"] is None  # nothing left to average
