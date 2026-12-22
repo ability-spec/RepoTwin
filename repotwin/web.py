@@ -217,8 +217,8 @@ function searchForm() {
 }
 
 function renderIndex() {
-  app.append(header(), el("h1", {}, "Swap github.com for our domain"),
-    el("p", {class: "muted"}, "github.com/owner/repo → this-site/owner/repo. Or paste a link:"), searchForm());
+  app.append(header(), el("h1", {}, "Swap github.com for gitrepotwin.com"),
+    el("p", {class: "muted"}, "github.com/owner/repo → gitrepotwin.com/owner/repo. Or paste a link:"), searchForm());
   if (location.search.includes("error=1")) app.append(el("p", {class: "err"}, "That doesn't look like a GitHub repo."));
 }
 

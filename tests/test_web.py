@@ -70,7 +70,10 @@ def test_pages_and_url_swap(client):
     r = client.get("/me/uz-tts-bench/tree/main/src", follow_redirects=False)
     assert r.status_code == 307 and r.headers["location"] == "/me/uz-tts-bench"
     assert client.get("/-bad/repo").status_code == 404
-    assert client.get("/").status_code == 200
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "gitrepotwin.com/owner/repo" in home.text
+    assert "this-site/owner/repo" not in home.text
 
 
 def test_go_redirects(client):

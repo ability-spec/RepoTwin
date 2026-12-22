@@ -4,7 +4,7 @@ Swap `github.com` for our domain and see repos that **solve the same task** as y
 not just repos that share its topic or its audience.
 
 ```
-github.com/owner/repo  →  <our-domain>/owner/repo
+github.com/owner/repo  →  gitrepotwin.com/owner/repo
 ```
 
 Three tabs, because "similar" means three different things:
@@ -72,7 +72,30 @@ uvicorn repotwin.web:app --reload
 # open http://127.0.0.1:8000/ability-spec/central-asian-voice-benchmark
 ```
 
-## Deploying
+## Deploying on Render
+
+This repository includes a `render.yaml` Blueprint for the FastAPI web service.
+Connect the GitHub repository in Render and create the service from the Blueprint.
+Set these environment variables in the Render dashboard (do not commit secrets):
+
+- `GITHUB_TOKEN`: a GitHub token for public repository metadata/search.
+- `LLM_BASE_URL`: the HTTPS base URL of an OpenAI-compatible hosted model endpoint.
+- `LLM_API_KEY`: the provider API key.
+- `LLM_MODEL`: a model ID supported by that provider.
+
+The local Ollama default (`http://localhost:11434/v1`) is for development only and will
+not work on a hosted Render instance unless you separately expose and secure Ollama.
+The `/healthz` endpoint is configured as the deployment health check.
+
+After the first successful deploy, add `gitrepotwin.com` in Render's Custom Domains
+settings and create the exact DNS records Render displays at your domain registrar.
+Do not guess the target: Render's required DNS values are service-specific.
+
+The default cache directory is ephemeral on hosts without a persistent disk. This affects
+cache retention, not correctness. Configure a persistent disk and set `CACHE_DIR` to its
+mount path if persistent caching is desired.
+
+## Deploying behind a reverse proxy
 
 Behind a reverse proxy (Render, Fly, Nginx, Cloudflare) every request comes from the proxy's IP,
 so the per-IP limit would hit everyone at once. Let uvicorn read the real client IP:
