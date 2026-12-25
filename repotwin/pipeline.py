@@ -22,7 +22,7 @@ from .queries import MODES, build_queries, collect_candidates
 from .repo_ref import parse_repo_ref
 
 RESULT_TTL = 24 * 3600
-PIPELINE_VERSION = "v3"  # bump when prompts/logic change, to invalidate cached results
+PIPELINE_VERSION = "v4"  # bump when prompts/logic change, to invalidate cached results
 
 FALLBACK_NOTICE = "No direct analogs found. Showing projects that solve the same task in other domains."
 EMPTY_CARD_NOTICE = (
@@ -191,7 +191,8 @@ class Engine:
         query_text = {"analogs": card.full_text(), "approach": card.task_text(), "neighbors": card.domain_text()}[mode]
         pool_hits = stage_one(self.embedder, query_text, hits, keep=self.stage_one_limit)
         readmes = self._readmes([h.full_name for h in pool_hits])
-        short = shortlist(self.embedder, query_text, pool_hits, readmes, top_k=self.judge_limit)
+        kind = "other" if mode == "neighbors" else card.kind  # neighbors do other tasks, any kind is fine
+        short = shortlist(self.embedder, query_text, pool_hits, readmes, top_k=self.judge_limit, kind=kind)
 
         def judge_one(item):
             hit, sim = item

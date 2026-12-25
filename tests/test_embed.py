@@ -1,5 +1,5 @@
 from repotwin.embed import (
-    HashingEmbedder, clean_readme, cosine, make_embedder, prefilter, shortlist, stage_one, tokenize,
+    HashingEmbedder, clean_readme, cosine, make_embedder, prefer_kind, prefilter, shortlist, stage_one, tokenize,
 )
 from repotwin.github import SearchHit
 
@@ -66,3 +66,11 @@ def test_stage_one_keeps_githubs_top_results():
             h.query_rank = 20
     pool = stage_one(HashingEmbedder(), "tts benchmark", hits, keep=3, protect_top=5)
     assert "n/r7" in {h.full_name for h in pool} and len(pool) == 4
+
+
+def test_prefer_kind_reserves_slots_but_not_all():
+    models = [(hit(f"m/asr{i}", "speech recognition model"), 0.9) for i in range(6)]
+    benches = [(hit(f"b/asr_benchmark{i}", "speech recognition APIs"), 0.1) for i in range(6)]
+    picked = [h.full_name for h, _ in prefer_kind(models + benches, "benchmark", top_k=6)]
+    assert sum(n.startswith("b/") for n in picked) == 4 and sum(n.startswith("m/") for n in picked) == 2
+    assert prefer_kind(models + benches, "tool", top_k=6) == models

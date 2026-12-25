@@ -144,13 +144,36 @@ def stage_one(
     return best + protected
 
 
+_KIND_HINT = {
+    "benchmark": re.compile(r"benchmark|leaderboard|evaluat|\b(bench|eval)\b", re.IGNORECASE),
+    "dataset": re.compile(r"dataset|corpus|corpora", re.IGNORECASE),
+    "list": re.compile(r"awesome|curated", re.IGNORECASE),
+    "tutorial": re.compile(r"tutorial|course|learn", re.IGNORECASE),
+}
+
+
+def prefer_kind(
+    ranked: list[tuple[SearchHit, float]], kind: str, top_k: int
+) -> list[tuple[SearchHit, float]]:
+    """Give up to 2/3 of the judge's slots to repos that look like the same kind of project.
+    The rest stays open, because a description doesn't always say what a repo is."""
+    hint = _KIND_HINT.get(kind)
+    if hint is None:
+        return ranked[:top_k]
+    same = [t for t in ranked if hint.search(hit_text(t[0]))][: top_k * 2 // 3]
+    names = {h.full_name for h, _ in same}
+    return (same + [t for t in ranked if t[0].full_name not in names])[:top_k]
+
+
 def shortlist(
     embedder: Embedder,
     query_text: str,
     hits: list[SearchHit],
     readmes: dict[str, str],
     top_k: int,
+    kind: str = "other",
 ) -> list[tuple[SearchHit, float]]:
     """Second cut: rank the stage-one pool on metadata + cleaned README."""
     extra = {name: clean_readme(text) for name, text in readmes.items() if text}
-    return prefilter(embedder, query_text, hits, top_k=top_k, extra=extra)
+    ranked = prefilter(embedder, query_text, hits, top_k=len(hits), extra=extra)
+    return prefer_kind(ranked, kind, top_k)

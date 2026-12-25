@@ -2,7 +2,7 @@ import pytest
 
 from repotwin.card import TaskCard
 from repotwin.github import GitHubError, RateLimited, SearchHit
-from repotwin.queries import QUALIFIERS, build_queries, collect_candidates
+from repotwin.queries import KIND_QUALIFIERS, QUALIFIERS, build_queries, collect_candidates
 
 CARD = TaskCard(
     task_keywords=["TTS benchmark", "speech synthesis evaluation metrics suite", "voice: quality"],
@@ -71,3 +71,19 @@ def test_rate_limit_keeps_partial_results_or_raises():
     assert [h.full_name for h in collect_candidates(gh, ["q1", "q2"], "me/r")] == ["a/one"]
     with pytest.raises(RateLimited):
         collect_candidates(FakeGH({"q2": RateLimited("x")}), ["q2"], "me/r")
+
+
+def test_benchmark_is_searched_by_noun_not_verb():
+    # keywords as the live model wrote them for central-asian-voice-benchmark
+    card = TaskCard(
+        kind="benchmark",
+        task_keywords=["evaluate speech recognition", "benchmark translation systems", "evaluate dubbing"],
+        domain_keywords=["uzbek", "kazakh"],
+    )
+    approach = build_queries(card, "approach")
+    assert f"speech recognition benchmark {KIND_QUALIFIERS}" in approach
+    assert f"translation benchmark {KIND_QUALIFIERS}" in approach
+    assert len(approach) == 4
+    analogs = build_queries(card, "analogs")
+    assert analogs[-1] == f"speech recognition benchmark {KIND_QUALIFIERS}" and len(analogs) == 4
+    assert all("benchmark in:" not in q for q in build_queries(card, "neighbors"))

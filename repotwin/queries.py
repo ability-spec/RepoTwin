@@ -24,6 +24,16 @@ MODE_LABELS = {
 # often have an empty description: their README is where the words are.
 QUALIFIERS = "in:name,description,topics,readme archived:false"
 
+# For these kinds the noun matters more than the verb: "evaluate speech recognition" finds
+# Whisper, "speech recognition benchmark" finds benchmarks. No in:readme here, because almost
+# every model README mentions a benchmark somewhere.
+KIND_NOUN = {"benchmark": "benchmark", "dataset": "dataset", "list": "awesome", "tutorial": "tutorial"}
+KIND_QUALIFIERS = "in:name,description,topics archived:false"
+_KIND_WORDS = re.compile(
+    r"^(evaluat\w*|benchmark\w*|measur\w*|assess\w*|compar\w*|metrics?|leaderboards?|test(s|ing)?"
+    r"|datasets?|corpus|corpora|awesome|curated|lists?|tutorials?|courses?|models?|systems?|of|for|the|and)$"
+)
+
 _ALLOWED = re.compile(r"[^\w\s+#.-]", re.UNICODE)
 
 
@@ -31,6 +41,20 @@ def _clean(phrase: str, max_words: int) -> str:
     s = _ALLOWED.sub(" ", phrase.lower())  # drops ':' (qualifiers), quotes, brackets...
     words = [w for w in s.split() if w.strip(".-")]
     return " ".join(words[:max_words])
+
+
+def kind_queries(card: TaskCard, max_queries: int) -> list[str]:
+    """"evaluate speech recognition" + kind benchmark -> "speech recognition benchmark"."""
+    noun = KIND_NOUN.get(card.kind)
+    if not noun:
+        return []
+    out: list[str] = []
+    for keyword in card.task_keywords:
+        subject = [w for w in _clean(keyword, 6).split() if not _KIND_WORDS.match(w)][:2]
+        q = f"{' '.join(subject)} {noun} {KIND_QUALIFIERS}"
+        if subject and q not in out:
+            out.append(q)
+    return out[:max_queries]
 
 
 def build_queries(card: TaskCard, mode: str, max_queries: int = 4) -> list[str]:
@@ -58,7 +82,15 @@ def build_queries(card: TaskCard, mode: str, max_queries: int = 4) -> list[str]:
     for q in raw:
         if q and q not in out:
             out.append(q)
-    return [f"{q} {QUALIFIERS}" for q in out[:max_queries]]
+    plain = [f"{q} {QUALIFIERS}" for q in out]
+    if mode == "analogs":
+        by_kind = kind_queries(card, 1)
+    elif mode == "approach":
+        by_kind = kind_queries(card, max_queries - 1)
+    else:
+        by_kind = []
+    # Always leave room for the kind queries; the plain ones fill the rest.
+    return plain[: max_queries - len(by_kind)] + by_kind
 
 
 def collect_candidates(
