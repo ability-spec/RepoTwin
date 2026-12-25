@@ -85,3 +85,21 @@ def test_cached_llm(tmp_path):
     assert llm.complete_json("s", "u") == {"n": 1}
     assert llm.complete_json("s", "other") == {"n": 2}
     assert llm.calls == 2
+
+
+def test_cached_llm_asks_once_when_called_in_parallel(tmp_path):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    class Slow:
+        n = 0
+
+        def complete_json(self, system, user):
+            Slow.n += 1
+            time.sleep(0.05)
+            return {"n": Slow.n}
+
+    llm = CachedLLM(Slow(), DiskCache(tmp_path), "m")
+    with ThreadPoolExecutor(4) as pool:
+        answers = list(pool.map(lambda _: llm.complete_json("s", "same prompt"), range(4)))
+    assert answers == [{"n": 1}] * 4 and llm.calls == 1

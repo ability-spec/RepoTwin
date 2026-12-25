@@ -20,11 +20,22 @@ Describe the repository below. Keep TWO things strictly separate:
 Example: an Uzbek speech-synthesis benchmark has
   task_keywords: ["tts benchmark", "speech synthesis evaluation", "voice quality metrics"]
   domain_keywords: ["uzbek", "kazakh", "low-resource languages", "central asia"]
-Task keywords must NOT contain domain words, and domain keywords must NOT describe the task.
+Task keywords and "problem" must NOT contain domain words, and domain keywords must NOT describe the task.
+  bad problem:  "evaluates speech synthesis for Uzbek"
+  good problem: "evaluates speech synthesis models"
+
+"kind" is what the repository itself is:
+- "benchmark": measures or compares other systems (metrics, leaderboard, evaluation suite)
+- "dataset": mainly data
+- "list": a curated list of links or resources
+- "tutorial": course, notes or example code for learning
+- "tool": software that does the job itself: app, library, framework, toolkit, model or training code
+- "other": none of these is clearly the main purpose
 
 Use only what the repository text supports. If something is unknown, write "unknown".
 Answer in English. Return ONLY a JSON object with exactly these keys:
 {
+  "kind": "benchmark | dataset | list | tutorial | tool | other",
   "problem": "one sentence: what problem it solves",
   "inputs": "what goes in (data, files, user actions)",
   "outputs": "what comes out",
@@ -36,6 +47,7 @@ Answer in English. Return ONLY a JSON object with exactly these keys:
   "features": ["concrete capabilities, max 8"]
 }"""
 
+KINDS = ("benchmark", "dataset", "list", "tutorial", "tool", "other")
 TEXT_FIELDS = ("problem", "inputs", "outputs", "users", "approach", "domain")
 
 
@@ -44,6 +56,12 @@ def _clean_str(value: Any, limit: int = 300) -> str:
         return "unknown"
     s = " ".join(str(value).split())
     return s[:limit] if s else "unknown"
+
+
+def clean_kind(value: Any) -> str:
+    """One of KINDS; anything unexpected becomes "other", which never blocks a match."""
+    s = str(value or "").strip().lower()
+    return s if s in KINDS else "other"
 
 
 def _clean_list(value: Any, max_items: int, limit: int = 80) -> list[str]:
@@ -74,6 +92,7 @@ class TaskCard:
     task_keywords: list[str] = field(default_factory=list)
     domain_keywords: list[str] = field(default_factory=list)
     features: list[str] = field(default_factory=list)
+    kind: str = "other"
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "TaskCard":
@@ -83,6 +102,7 @@ class TaskCard:
             task_keywords=_clean_list(d.get("task_keywords"), 6),
             domain_keywords=_clean_list(d.get("domain_keywords"), 5),
             features=_clean_list(d.get("features"), 8, limit=160),
+            kind=clean_kind(d.get("kind")),
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -8,7 +8,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .card import TaskCard, repo_digest
+from .card import TaskCard, clean_kind, repo_digest
 from .github import RepoInfo
 from .llm import LLM
 from .safety import untrusted, with_rule
@@ -26,7 +26,13 @@ Answer two SEPARATE questions:
 - same_task: would a user of TARGET accept CANDIDATE as a solution to the same problem
   (same kind of inputs -> same kind of outputs), even if it is for another subject area?
   Sharing a buzzword, a library, a field or a language is NOT the same task.
+  Doing X and measuring X are DIFFERENT tasks: a speech recognition model is not the same task
+  as a speech recognition benchmark, and a dataset is not the same task as a tool that uses it.
 - same_domain: is CANDIDATE about the same subject area / human language / data / audience as TARGET?
+
+"candidate_kind" is what CANDIDATE itself is: "benchmark" (measures or compares other systems),
+"dataset", "list" (curated links), "tutorial", "tool" (does the job itself: app, library, toolkit,
+model or training code) or "other" (not clear).
 
 Then compare field by field. A field is true only if it is clearly the same for both.
 Judge only from the candidate text. If it is too thin to tell, answer false.
@@ -34,10 +40,11 @@ Judge only from the candidate text. If it is too thin to tell, answer false.
 Return ONLY a JSON object:
 {
   "candidate_summary": "one sentence: what the candidate does",
+  "candidate_kind": "benchmark | dataset | list | tutorial | tool | other",
+  "reason": "one short sentence: the main similarity or difference in what they DO",
   "same_task": true or false,
   "same_domain": true or false,
-  "matches": {"problem": bool, "inputs": bool, "outputs": bool, "users": bool, "approach": bool, "domain": bool},
-  "reason": "one short sentence explaining the verdict"
+  "matches": {"problem": bool, "inputs": bool, "outputs": bool, "users": bool, "approach": bool, "domain": bool}
 }"""
 
 GROUPS = {(True, True): "analogs", (True, False): "approach", (False, True): "neighbors"}
@@ -55,6 +62,12 @@ def to_bool(v: Any) -> bool:
     if isinstance(v, str):
         return v.strip().lower() in {"true", "yes", "y", "1"}
     return False
+
+
+def kinds_conflict(a: str, b: str) -> bool:
+    """A benchmark and a model can share every keyword and still do different jobs.
+    "other" means unknown, so it never blocks a match."""
+    return a != b and "other" not in (a, b)
 
 
 def same_language(a: RepoInfo, b: RepoInfo) -> bool:
@@ -97,6 +110,13 @@ def judge_candidate(llm: LLM, target: RepoInfo, card: TaskCard, cand: RepoInfo) 
     same_domain = to_bool(data.get("same_domain"))
     raw = data.get("matches") if isinstance(data.get("matches"), dict) else {}
     matches = {f: to_bool(raw.get(f)) for f in LLM_FIELDS}
+    reason = " ".join(str(data.get("reason") or "").split())
+    kind = clean_kind(data.get("candidate_kind"))
+    if kinds_conflict(card.kind, kind):
+        # Checked in code, because small models say "same task" too easily.
+        same_task = False
+        matches["problem"] = False
+        reason = f"Different kind of project ({kind}, yours is {card.kind}). {reason}".strip()
     matches["domain"] = same_domain  # keep the checklist consistent with the verdict
     matches["language"] = same_language(target, cand)
     return Verdict(
@@ -104,7 +124,7 @@ def judge_candidate(llm: LLM, target: RepoInfo, card: TaskCard, cand: RepoInfo) 
         same_task=same_task,
         same_domain=same_domain,
         matches=matches,
-        reason=" ".join(str(data.get("reason") or "").split())[:300],
+        reason=reason[:300],
         summary=" ".join(str(data.get("candidate_summary") or "").split())[:300],
         group=group_for(same_task, same_domain),
         score=sum(matches.values()),

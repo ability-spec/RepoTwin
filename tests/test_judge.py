@@ -35,3 +35,28 @@ def test_judge_checklist_is_consistent_and_language_is_computed():
     assert v.matches["outputs"] is False  # missing -> False
     assert v.score == 3 and v.total == 7
     assert v.reason == "same task"
+
+
+def _judge(target_kind, cand_kind):
+    class LLM:
+        def complete_json(self, system, user):
+            return {
+                "same_task": True, "same_domain": True, "candidate_kind": cand_kind, "reason": "both do speech",
+                "matches": {f: True for f in ("problem", "inputs", "outputs", "users", "approach", "domain")},
+            }
+
+    a = RepoInfo(full_name="me/bench", html_url="", language="Python")
+    b = RepoInfo(full_name="x/asr", html_url="", language="Python")
+    return judge_candidate(LLM(), a, TaskCard(kind=target_kind), b)
+
+
+def test_model_is_not_an_analog_of_a_benchmark():
+    v = _judge("benchmark", "tool")  # the model said same_task=true; the kinds disagree
+    assert v.group == "neighbors" and not v.same_task
+    assert v.matches["problem"] is False and v.score == 6
+    assert v.reason.startswith("Different kind of project (tool, yours is benchmark)")
+
+
+def test_same_or_unknown_kind_keeps_the_verdict():
+    for a, b in [("benchmark", "benchmark"), ("other", "tool"), ("tool", "other"), ("tool", None), ("tool", "nonsense")]:
+        assert _judge(a, b).group == "analogs"

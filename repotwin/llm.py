@@ -104,14 +104,18 @@ class CachedLLM:
         self.calls = 0  # real (uncached) calls, handy for cost tracking
         self.refresh = False  # True: ignore cached answers (still writes new ones)
         self._lock = threading.Lock()
+        # Same prompt -> same lock, so two tabs opened at once share one answer
+        # instead of getting two slightly different task cards (and paying twice).
+        self._prompt_locks = [threading.Lock() for _ in range(256)]
 
     def complete_json(self, system: str, user: str) -> dict[str, Any]:
         key = json.dumps([self.model_id, system, user], ensure_ascii=False)
-        cached = None if self.refresh else self.cache.get("llm", key)
-        if isinstance(cached, dict):
-            return cached
-        with self._lock:  # the pipeline judges candidates in parallel threads
-            self.calls += 1
-        result = self.inner.complete_json(system, user)
-        self.cache.set("llm", key, result)
-        return result
+        with self._prompt_locks[hash(key) % len(self._prompt_locks)]:
+            cached = None if self.refresh else self.cache.get("llm", key)
+            if isinstance(cached, dict):
+                return cached
+            with self._lock:  # the pipeline judges candidates in parallel threads
+                self.calls += 1
+            result = self.inner.complete_json(system, user)
+            self.cache.set("llm", key, result)
+            return result

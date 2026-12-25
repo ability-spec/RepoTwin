@@ -49,3 +49,9 @@ def test_extract_card_uses_card_prompt():
     assert "tts benchmark" in card.task_text()
     assert "uzbek" in card.domain_text()
     assert "uzbek" not in card.task_text()
+
+
+def test_kind_is_validated():
+    assert TaskCard.from_dict({"kind": " Benchmark "}).kind == "benchmark"
+    assert TaskCard.from_dict({"kind": "spaceship"}).kind == "other"
+    assert TaskCard.from_dict({}).kind == "other"
