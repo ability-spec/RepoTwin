@@ -90,7 +90,7 @@ async function renderRepo(repo,mode){
  const about=el("p",{}),modes=el("nav",{class:"modes","aria-label":"Kinds of match"});
  for(const m of BOOT.modes)modes.append(el("a",Object.assign({href:"/"+repo+"/"+m},m===mode?{"aria-current":"page"}:{}),MODE_NAMES[m]||BOOT.labels[m]));
  const body=el("div",{style:"display:flex;flex-direction:column;gap:28px"});
- app.append(el("div",{class:"top"},el("div",{class:"wrap"},el("header",{class:"bar"},brand(),searchForm())),
+ app.append(el("div",{class:"top"},el("div",{class:"wrap"},el("header",{class:"bar"},brand(),searchForm()))),
  el("main",{class:"wrap results"},el("div",{class:"target"},el("div",{},el("h1",{},el("a",{href:"https://github.com/"+repo,target:"_blank",rel:"noopener"},repo)),about),modes),body));
  async function load(){
   body.replaceChildren(state(folders(true),"Looking for a twin","We read your README, search GitHub and check the best candidates. The first search may take a minute."));
