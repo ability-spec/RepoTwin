@@ -22,7 +22,7 @@ from .queries import MODES, build_queries, collect_candidates
 from .repo_ref import parse_repo_ref
 
 RESULT_TTL = 24 * 3600
-PIPELINE_VERSION = "v4"  # bump when prompts/logic change, to invalidate cached results
+PIPELINE_VERSION = "v5"  # bump when prompts/logic change, to invalidate cached results
 
 FALLBACK_NOTICE = "No direct analogs found. Showing projects that solve the same task in other domains."
 EMPTY_CARD_NOTICE = (
@@ -46,6 +46,7 @@ class Match:
     summary: str
     prefilter_score: float
     differences: list[dict[str, str]] = field(default_factory=list)
+    facts: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -250,4 +251,5 @@ def _to_match(v: Verdict, info: RepoInfo, sim: float) -> Match:
         full_name=info.full_name, html_url=info.html_url, description=info.description, stars=info.stars,
         language=info.language, group=v.group or "", score=v.score, total=v.total, matches=v.matches,
         reason=v.reason, summary=v.summary, prefilter_score=round(sim, 4), differences=list(v.differences),
+        facts=v.facts,
     )

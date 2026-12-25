@@ -60,3 +60,17 @@ def test_model_is_not_an_analog_of_a_benchmark():
 def test_same_or_unknown_kind_keeps_the_verdict():
     for a, b in [("benchmark", "benchmark"), ("other", "tool"), ("tool", "other"), ("tool", None), ("tool", "nonsense")]:
         assert _judge(a, b).group == "analogs"
+
+
+def test_facts_are_cleaned_and_always_complete():
+    class LLM:
+        def complete_json(self, system, user):
+            return {"facts": {"domain": {"yours": " Uzbek  and Kazakh ", "theirs": "x" * 500},
+                              "users": "oops", "inputs": {"yours": "unknown", "theirs": 5}}}
+
+    a = RepoInfo(full_name="me/a", html_url="", language="Python")
+    v = judge_candidate(LLM(), a, TaskCard(), RepoInfo(full_name="x/b", html_url=""))
+    assert set(v.facts) == set(v.matches)
+    assert v.facts["domain"]["yours"] == "Uzbek and Kazakh" and len(v.facts["domain"]["theirs"]) == 60
+    assert v.facts["users"] == v.facts["inputs"] == {"yours": "", "theirs": ""}
+    assert v.facts["language"] == {"yours": "Python", "theirs": ""}

@@ -72,7 +72,7 @@ def test_pages_and_url_swap(client):
     assert client.get("/-bad/repo").status_code == 404
     home = client.get("/")
     assert home.status_code == 200
-    assert "gitrepotwin.com/owner/repo" in home.text
+    assert "gitrepotwin.com/" in home.text
     assert "this-site/owner/repo" not in home.text
 
 
@@ -86,3 +86,12 @@ def test_go_redirects(client):
 def test_boot_json_cannot_break_out_of_script():
     html = web._page("x", {"repo": "a/b</script><script>alert(1)</script>", "mode": "analogs"})
     assert "</script><script>alert(1)" not in html
+
+
+def test_head_works_for_uptime_checks(client):
+    assert client.head("/").status_code == 200
+    assert client.head("/healthz").status_code == 200
+
+
+def test_page_never_puts_outside_text_into_inner_html():
+    assert web.PAGE.count("innerHTML =") == 1

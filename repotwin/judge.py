@@ -37,6 +37,10 @@ model or training code) or "other" (not clear).
 Then compare field by field. A field is true only if it is clearly the same for both.
 Judge only from the candidate text. If it is too thin to tell, answer false.
 
+"facts" says the same in words, for the page: 1 to 5 plain words for TARGET ("yours") and for
+CANDIDATE ("theirs") in each field. No full sentences. If the text doesn't say, use "".
+In "reason" say "your project" and "this one". Never write TARGET or CANDIDATE there.
+
 Return ONLY a JSON object:
 {
   "candidate_summary": "one sentence: what the candidate does",
@@ -44,7 +48,10 @@ Return ONLY a JSON object:
   "reason": "one short sentence: the main similarity or difference in what they DO",
   "same_task": true or false,
   "same_domain": true or false,
-  "matches": {"problem": bool, "inputs": bool, "outputs": bool, "users": bool, "approach": bool, "domain": bool}
+  "matches": {"problem": bool, "inputs": bool, "outputs": bool, "users": bool, "approach": bool, "domain": bool},
+  "facts": {"problem": {"yours": "", "theirs": ""}, "inputs": {"yours": "", "theirs": ""},
+            "outputs": {"yours": "", "theirs": ""}, "users": {"yours": "", "theirs": ""},
+            "approach": {"yours": "", "theirs": ""}, "domain": {"yours": "", "theirs": ""}}
 }"""
 
 GROUPS = {(True, True): "analogs", (True, False): "approach", (False, True): "neighbors"}
@@ -86,6 +93,7 @@ class Verdict:
     score: int
     total: int = len(CHECK_FIELDS)
     differences: list[dict[str, str]] = field(default_factory=list)
+    facts: dict[str, dict[str, str]] = field(default_factory=dict)  # field -> {"yours", "theirs"}
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -93,6 +101,22 @@ class Verdict:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Verdict":
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
+
+
+def _clean_facts(raw: Any, target: RepoInfo, cand: RepoInfo) -> dict[str, dict[str, str]]:
+    """Every checklist field is always present; empty strings mean no supporting fact."""
+    raw = raw if isinstance(raw, dict) else {}
+
+    def short(value: Any) -> str:
+        s = " ".join(value.split()) if isinstance(value, str) else ""
+        return "" if s.lower() in {"unknown", "none", "n/a"} else s[:60]
+
+    facts = {}
+    for f in LLM_FIELDS:
+        pair = raw.get(f) if isinstance(raw.get(f), dict) else {}
+        facts[f] = {"yours": short(pair.get("yours")), "theirs": short(pair.get("theirs"))}
+    facts["language"] = {"yours": target.language or "", "theirs": cand.language or ""}
+    return facts
 
 
 def judge_prompt(target: RepoInfo, card: TaskCard, cand: RepoInfo) -> str:
@@ -128,4 +152,5 @@ def judge_candidate(llm: LLM, target: RepoInfo, card: TaskCard, cand: RepoInfo) 
         summary=" ".join(str(data.get("candidate_summary") or "").split())[:300],
         group=group_for(same_task, same_domain),
         score=sum(matches.values()),
+        facts=_clean_facts(data.get("facts"), target, cand),
     )
