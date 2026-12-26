@@ -47,55 +47,55 @@ PAGE = r"""<!doctype html>
   .swap .twin { background:var(--them) }
   .lead { max-width:46ch; font-size:19px }
 
-  .results { display:flex; flex-direction:column; gap:28px; padding-top:36px; padding-bottom:64px }
+  .stage { background:var(--sun); color:var(--ink); border-bottom:6px solid var(--ink) }
+  .stage :focus-visible { outline-color:var(--ink) }
+  .stage .wrap { display:flex; flex-direction:column; gap:24px; padding-top:20px; padding-bottom:28px }
   .target { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:18px 40px }
   .target > div { flex:1 1 400px; min-width:0 }
   .target h1 { font:400 clamp(21px,2.6vw,30px)/1.2 var(--display); overflow-wrap:anywhere }
-  .target h1 a { color:#fff; text-decoration:none }
+  .target h1 a { color:var(--ink); text-decoration:none }
   .target h1 a:hover { text-decoration:underline }
-  .target p { margin-top:6px; color:var(--soft) }
+  .target p { margin-top:6px }
   .modes { display:flex; flex-wrap:wrap; gap:4px }
-  .modes a { padding:10px 16px; border-radius:24px; color:#fff; text-decoration:none; font-weight:500 }
-  .modes a:hover { background:#26365A }
-  .modes a[aria-current] { background:var(--sun); color:var(--ink); font-weight:700 }
-  .notice { padding:14px 20px; border-radius:14px; background:#26365A }
-  .twins { display:flex; flex-wrap:wrap; gap:8px }
-  .twins button { min-height:46px; padding:8px 18px; border:2px solid var(--them); border-radius:24px; background:none; color:#fff; font-weight:700; overflow-wrap:anywhere; text-align:left }
-  .twins button:hover { background:#26365A }
-  .twins button[aria-pressed=true] { background:var(--them); color:var(--ink) }
+  .modes a { padding:10px 16px; border-radius:24px; color:var(--ink); text-decoration:none; font-weight:500 }
+  .modes a:hover { background:#FFE07A }
+  .modes a[aria-current] { background:var(--ink); color:#fff; font-weight:700 }
 
-  .tabs { display:flex; justify-content:space-between; margin-bottom:-1px }
-  .tabs i { width:32%; height:32px; border-radius:16px 16px 0 0 }
-  .tabs i:first-child, .you { background:var(--you) }
-  .tabs i:last-child, .them { background:var(--them) }
-  .folders { display:flex; min-height:400px; border-radius:0 0 16px 16px; overflow:hidden }
-  .folders > section { min-width:0; padding:26px; display:flex; flex-direction:column; justify-content:space-between; gap:26px; transition:flex-grow .35s ease }
-  .you, .them { flex:1 1 200px; color:var(--ink) }
-  .both { flex:1 1 300px; background:var(--both) }
-  .score { font:400 clamp(42px,6vw,76px)/1 var(--display) }
-  .folders h2 { margin-bottom:12px; font-size:17px; line-height:1.3 }
-  dl { margin:0; display:flex; flex-direction:column; gap:10px }
-  dt { font-size:15px; line-height:1.3 }
-  dd { margin:0; font-size:20px; line-height:1.3; font-weight:700; overflow-wrap:anywhere }
-  .both dt { color:var(--soft) }
-  .face { display:block; flex:none }
+  /* the line-up: you first, then everyone we found, all standing on one line */
+  [hidden] { display:none !important }
+  .lineup { display:flex; overflow-x:auto; padding:4px 4px 8px }
+  .who { flex:1 0 158px; max-width:230px; min-width:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; display:flex; flex-direction:column }
+  .who svg { display:block; width:100%; height:216px; border-bottom:6px solid var(--ink); transition:transform .2s ease; transform-origin:50% 100% }
+  .who span { display:block; margin:10px 10px 0 0; padding:8px 12px; border-radius:14px; line-height:1.3; overflow-wrap:anywhere }
+  .who b { display:block }
+  button.who:hover span { background:#FFE07A }
+  button.who[aria-pressed=true] span { background:var(--ink); color:#fff }
 
-  .about { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:18px 40px }
-  .about > div { flex:1 1 400px; min-width:0; max-width:70ch; display:flex; flex-direction:column; gap:8px }
-  .about .what { font-size:20px; line-height:1.4 }
-  .about .why { color:var(--soft) }
+  .results { display:flex; flex-direction:column; gap:36px; padding-top:40px; padding-bottom:64px }
+  .verdict { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:18px 40px }
+  .verdict > div { flex:1 1 400px; min-width:0; max-width:70ch; display:flex; flex-direction:column; gap:8px }
+  .verdict h2 { font:400 clamp(26px,3.6vw,42px)/1.12 var(--display); text-wrap:balance; margin-bottom:6px }
+  .verdict .what { font-size:20px; line-height:1.4 }
+  .why { color:var(--soft) }
   .open { padding:13px 26px; border-radius:26px; background:#fff; color:var(--ink); font-weight:700; text-decoration:none; white-space:nowrap }
   .open:hover { background:var(--sun) }
-  .quotes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:28px 40px }
-  .quotes h2 { margin-bottom:12px; font-size:20px }
-  .quotes ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:14px }
-  .quotes b { display:block }
-  .quotes q { color:var(--soft); overflow-wrap:anywhere }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:36px 56px }
+  .cols h3 { margin-bottom:16px; font-size:20px; line-height:1.3 }
+  .cols ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:16px }
+  .cols li { overflow-wrap:anywhere }
+  .cols li b { display:block }
+  .cols q { color:var(--soft) }
+  .wide { grid-column:1/-1 }
+  .wide .same { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:18px 40px }
+  .clue { display:flex; align-items:center; gap:18px }
+  .clue svg { flex:none; width:84px; height:84px; border-radius:18px; background:var(--sun) }
+  .clue div { min-width:0 }
+  .clue p { color:var(--soft) }
   details { color:var(--soft); font-size:15px }
   summary { padding:8px 0; cursor:pointer }
   details p { max-width:80ch; overflow-wrap:anywhere }
 
-  .state { display:flex; flex-wrap:wrap; align-items:center; gap:24px 48px; padding:24px 0 }
+  .state { color:#fff; display:flex; flex-wrap:wrap; align-items:center; gap:24px 48px; padding:24px 0 }
   .state svg { width:260px; max-width:100%; flex:none }
   .state > div { flex:1 1 320px; max-width:56ch; display:flex; flex-direction:column; align-items:flex-start; gap:12px }
   .state h2 { font:400 clamp(24px,3.2vw,36px)/1.15 var(--display); text-wrap:balance }
@@ -105,18 +105,13 @@ PAGE = r"""<!doctype html>
   @keyframes meet { from { transform:translateX(60px) } to { transform:translateX(0) } }
 
   @media (max-width:760px) {
-    .folders { flex-direction:column; border-radius:0 16px 16px 16px }
-    .folders > section { flex:none !important }
-    .tabs i { width:50% }
-    .tabs i:last-child { display:none }
     .wrap { padding-left:16px; padding-right:16px }
     .bar form { flex:1 1 100%; max-width:none }
     form button { padding:0 18px }
+    .who { flex-basis:176px }
+    .who svg { height:190px }
   }
-  @media (prefers-reduced-motion:reduce) {
-    .busy .right { animation:none }
-    .folders > section { transition:none }
-  }
+  @media (prefers-reduced-motion:reduce) { .busy .right { animation:none } }
 </style>
 </head>
 <body>
@@ -146,7 +141,38 @@ function drawing(markup) {
   return t.content.firstElementChild;
 }
 const FOLDER = "M30 82a14 14 0 0 1 14-14h52l18 24h82a14 14 0 0 1 14 14v132a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14z";
-const face = () => drawing(`<svg class="face" width="86" height="48" viewBox="0 0 86 48" aria-hidden="true"><g fill="#14213D"><circle cx="20" cy="14" r="8"/><circle cx="66" cy="14" r="8"/></g><path d="M22 32c10 14 32 14 42 0" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round"/></svg>`);
+
+// Every checklist point is one thing about the twin's looks. Same point = same look,
+// so 7 of 7 is an identical twin, and each difference is something you can see.
+const CLUES = {
+  domain:   {name: "New color",  means: "it’s about another field", crop: "20 60 200 200"},
+  problem:  {name: "Mustache",   means: "it does another job", crop: "72 128 96 96"},
+  inputs:   {name: "Glasses",    means: "it takes in something else", crop: "62 90 116 116"},
+  outputs:  {name: "Bow tie",    means: "it gives back something else", crop: "72 168 96 96"},
+  users:    {name: "Hat",        means: "it’s made for someone else", crop: "106 22 112 112"},
+  approach: {name: "Boots",      means: "it works another way", crop: "66 252 108 92"},
+  language: {name: "Eyebrows",   means: "it’s in another language", crop: "62 66 116 116"},
+};
+function person(matches, crop) {
+  const differs = (key) => matches != null && !matches[key];
+  const ink = `stroke="#14213D" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
+  const body = differs("domain") ? "#FF8468" : "#4D8DFF";
+  return drawing(`<svg viewBox="${crop || "20 26 200 318"}" aria-hidden="true">
+    <path d="M92 252V335M148 252V335" fill="none" ${ink}/>
+    ${differs("approach")
+      ? `<path d="M80 296h24v42H70v-10q0-8 10-10zM136 296h24v22q10 2 10 10v10h-34z" fill="#fff" ${ink}/>`
+      : `<path d="M92 338H78M148 338h14" fill="none" ${ink}/>`}
+    <path d="${FOLDER}" fill="${body}" ${ink}/>
+    ${differs("inputs") ? `<g fill="#fff" ${ink}><circle cx="92" cy="148" r="21"/><circle cx="148" cy="148" r="21"/><path d="M113 148h14"/></g>` : ""}
+    <g fill="#14213D"><circle cx="92" cy="148" r="8"/><circle cx="148" cy="148" r="8"/></g>
+    ${differs("language") ? `<path d="M72 114l34 6M168 114l-34 6" fill="none" stroke="#14213D" stroke-width="10" stroke-linecap="round"/>` : ""}
+    ${differs("problem")
+      ? `<path d="M120 180c-10-12-26-10-30 2-3 8-12 8-16 4 2 18 32 22 46 6 14 16 44 12 46-6-4 4-13 4-16-4-4-12-20-14-30-2z" fill="#14213D"/>`
+      : `<path d="M99 186c10 14 32 14 42 0" fill="none" ${ink}/>`}
+    ${differs("outputs") ? `<path d="M120 226l-30-15v30zM120 226l30-15v30z" fill="#FFCF33" ${ink}/>` : ""}
+    ${differs("users") ? `<path d="M118 92h88M134 92V42h56v50z" fill="#14213D" ${ink}/><path d="M136 78h52" stroke="#fff" stroke-width="8"/>` : ""}
+  </svg>`);
+}
 
 // two folders that overlap; pass alone=true for a single folder, sad=true for the error face
 function folders({busy = false, alone = false, sad = false, line = "#14213D"} = {}) {
@@ -194,70 +220,76 @@ function state(picture, title, text, extra) {
   return el("div", {class: "state"}, picture, el("div", {}, el("h2", {}, title), text ? el("p", {}, text) : null, extra));
 }
 
-function facts(match, side) {
-  const list = el("dl", {});
-  for (const [key, same] of Object.entries(match.matches)) {
-    if (same !== (side === "both")) continue;
-    const pair = (match.facts || {})[key] || {};
-    const value = side === "them" ? pair.theirs : side === "you" ? pair.yours : pair.yours || pair.theirs;
-    list.append(el("div", {}, el("dt", {}, FIELD_NAMES[key] || key), el("dd", {}, value || (side === "both" ? "Same" : "Not stated"))));
-  }
-  return list.childElementCount ? list : el("p", {}, side === "both" ? "Nothing on our list." : "Nothing. It matches on every point.");
+const upper = (s) => s ? s[0].toUpperCase() + s.slice(1) : "";
+// "owner/repo" may only break after the slash
+function repoName(name) {
+  const [owner, repo] = name.split("/");
+  return [owner + "/", el("wbr"), repo];
 }
 
 function quotes(match) {
-  const box = el("div", {class: "quotes"});
+  const box = el("div", {class: "cols"});
   // labels come from compare.py: "They have, not found in yours" / "You have, not found in theirs"
   for (const label of new Set((match.differences || []).map((d) => d.label))) {
     const list = el("ul", {});
-    for (const d of match.differences) if (d.label === label) list.append(el("li", {}, el("b", {}, d.feature), el("q", {}, d.quote)));
-    box.append(el("section", {}, el("h2", {}, label), list));
+    for (const d of match.differences) if (d.label === label) list.append(el("li", {}, el("b", {}, upper(d.feature)), el("q", {}, d.quote)));
+    box.append(el("section", {}, el("h3", {}, label), list));
   }
   return box.childElementCount ? box : null;
 }
 
 function renderMatch(m) {
-  // The dark part grows with the score. The sides keep a minimum so their text stays readable.
-  const side = `flex-grow:${m.total - m.score + 1}`;
-  return el("div", {style: "display:flex;flex-direction:column;gap:28px"},
-    el("div", {},
-      el("div", {class: "tabs", "aria-hidden": "true"}, el("i"), el("i")),
-      el("div", {class: "folders"},
-        el("section", {class: "you", style: side}, face(), el("div", {}, el("h2", {}, "Only yours"), facts(m, "you"))),
-        el("section", {class: "both", style: `flex-grow:${m.score + 1}`},
-          el("p", {class: "score"}, `${m.score} of ${m.total}`), el("div", {}, el("h2", {}, "Both"), facts(m, "both"))),
-        el("section", {class: "them", style: side}, face(), el("div", {}, el("h2", {}, "Only theirs"), facts(m, "them"))))),
-    el("div", {class: "about"},
-      el("div", {},
-        el("p", {class: "what"}, m.summary || m.description || ""),
-        m.reason ? el("p", {class: "why"}, m.reason) : null,
+  const keys = Object.keys(CLUES).filter((k) => k in m.matches);
+  const fact = (k) => (m.facts || {})[k] || {};
+  const different = el("ul", {}), same = el("ul", {class: "same"});
+  for (const k of keys) {
+    const {yours, theirs} = fact(k);
+    if (m.matches[k]) same.append(el("li", {}, el("b", {}, FIELD_NAMES[k]), upper(yours || theirs) || "Same as yours"));
+    else different.append(el("li", {class: "clue"}, person(m.matches, CLUES[k].crop), el("div", {},
+      el("b", {}, `${CLUES[k].name}: ${CLUES[k].means}`),
+      el("p", {}, `Theirs: ${theirs || "not stated"}`), el("p", {}, `Yours: ${yours || "not stated"}`))));
+  }
+  const n = m.total - m.score;
+  const title = n === 0 ? "Identical twins" : n === 1 ? "Spot the difference" : `Spot the ${n} differences`;
+  return el("div", {style: "display:flex;flex-direction:column;gap:36px"},
+    el("div", {class: "verdict"},
+      el("div", {}, el("h2", {}, title),
+        el("p", {class: "what"}, el("b", {}, m.full_name), ". ", m.summary || m.description || ""),
+        m.reason ? el("p", {class: "why"}, upper(m.reason)) : null,
         el("p", {class: "why"}, `${m.stars.toLocaleString("en")} ${m.stars === 1 ? "star" : "stars"} on GitHub`)),
       el("a", {class: "open", href: gh(m.full_name), target: "_blank", rel: "noopener"}, "Open on GitHub")),
+    el("div", {class: "cols"},
+      n ? el("section", {}, el("h3", {}, "What gives them away"), different) : null,
+      m.score ? el("section", n ? {} : {class: "wide"}, el("h3", {}, `The same in both: ${m.score} of ${m.total}`), same) : null),
     quotes(m));
 }
 
-function renderMatches(matches) {
-  const stage = el("div", {"aria-live": "polite"});
-  const buttons = matches.map((m, i) => el("button", {type: "button", onclick: () => show(i)}, m.full_name));
+function renderMatches(matches, lineup, body) {
+  const detail = el("div", {"aria-live": "polite"});
+  const buttons = matches.map((m, i) => el("button", {type: "button", class: "who", onclick: () => show(i)},
+    person(m.matches), el("span", {}, el("b", {}, ...repoName(m.full_name)), `${m.score} of ${m.total} the same`)));
   function show(i) {
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
-    stage.replaceChildren(renderMatch(matches[i]));
+    detail.replaceChildren(renderMatch(matches[i]));
   }
   show(0);
-  return [el("div", {class: "twins", role: "group", "aria-label": "Found projects"}, ...buttons), stage];
+  lineup.replaceChildren(el("div", {class: "who"}, person(null), el("span", {}, el("b", {}, "Your repo"), "Everyone is compared to this one")), ...buttons);
+  body.append(detail);
 }
 
 async function renderRepo(repo, mode) {
-  const about = el("p", {});
+  const about = el("p", {}), notice = el("p", {}), lineup = el("div", {class: "lineup", role: "group", "aria-label": "Found projects"});
+  notice.hidden = lineup.hidden = true;
   const modes = el("nav", {class: "modes", "aria-label": "Kinds of match"});
   for (const m of BOOT.modes) modes.append(el("a", Object.assign({href: `/${repo}/${m}`}, m === mode ? {"aria-current": "page"} : {}), MODE_NAMES[m] || BOOT.labels[m]));
-  const body = el("div", {style: "display:flex;flex-direction:column;gap:28px"});
+  const body = el("div", {style: "display:flex;flex-direction:column;gap:36px"});
   app.append(
     el("div", {class: "top"}, el("div", {class: "wrap"}, el("header", {class: "bar"}, brand(), searchForm()))),
-    el("main", {class: "wrap results"},
+    el("div", {class: "stage"}, el("div", {class: "wrap"},
       el("div", {class: "target"},
-        el("div", {}, el("h1", {}, el("a", {href: gh(repo), target: "_blank", rel: "noopener"}, repo)), about), modes),
-      body));
+        el("div", {}, el("h1", {}, el("a", {href: gh(repo), target: "_blank", rel: "noopener"}, ...repoName(repo))), about), modes),
+      notice, lineup)),
+    el("main", {class: "wrap results"}, body));
 
   async function load() {
     body.replaceChildren(state(folders({busy: true, line: "#fff"}), "Looking for a twin",
@@ -277,8 +309,8 @@ async function renderRepo(repo, mode) {
     const job = data.card.problem || "";
     about.textContent = known(job) ? job[0].toUpperCase() + job.slice(1) + (known(data.card.domain) ? ` (${data.card.domain})` : "") : data.target.description || "";
     body.replaceChildren();
-    if (data.notice) body.append(el("p", {class: "notice"}, data.notice));
-    if (data.matches.length) body.append(...renderMatches(data.matches));
+    if (data.notice) { notice.textContent = data.notice; notice.hidden = false; }
+    if (data.matches.length) { lineup.hidden = false; renderMatches(data.matches, lineup, body); }
     else if (!data.notice) {
       const other = mode === "neighbors" ? "approach" : "neighbors";
       body.append(state(folders({alone: true, line: "#fff"}), "One of a kind, so far",
