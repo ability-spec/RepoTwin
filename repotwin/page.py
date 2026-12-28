@@ -16,17 +16,17 @@ PAGE = r"""<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;700&display=swap">
 <style>
-  :root { --ink:#14213D; --sun:#FFCF33; --you:#4D8DFF; --them:#FF8468; --both:#4D4A6A; --soft:#DCE4F2;
+  :root { --ink:#14213D; --sun:#FFCF33; --you:#4D8DFF; --them:#FF8468; --soft:#4A5672;
           --display:"Dela Gothic One","Arial Black",sans-serif; }
   * { box-sizing:border-box }
-  html { background:var(--ink) }
-  body { margin:0; min-height:100vh; background:var(--ink); color:#fff; font:17px/1.5 "Golos Text",system-ui,sans-serif }
+  html { background:#fff }
+  body { margin:0; min-height:100vh; background:#fff; color:var(--ink); font:17px/1.5 "Golos Text",system-ui,sans-serif }
   h1,h2,h3,p { margin:0 }
-  :focus-visible { outline:3px solid #fff; outline-offset:3px }
+  :focus-visible { outline:3px solid var(--ink); outline-offset:3px }
+  [hidden] { display:none !important }
   .wrap { max-width:1120px; margin:0 auto; padding:0 24px }
 
-  .top { background:var(--sun); color:var(--ink) }
-  .top :focus-visible { outline-color:var(--ink) }
+  .top { background:var(--sun); border-bottom:6px solid var(--ink) }
   .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 32px; padding:18px 0 }
   .brand { color:var(--ink); text-decoration:none; font:400 24px/1.2 var(--display) }
   form { display:flex; flex:1 1 320px; min-width:0; max-width:540px; gap:8px }
@@ -35,11 +35,16 @@ PAGE = r"""<!doctype html>
   button { font:inherit; cursor:pointer }
   form button { height:52px; padding:0 24px; border:0; border-radius:26px; background:var(--ink); color:#fff; font-weight:700; white-space:nowrap }
 
-  .home { min-height:100vh; background:var(--sun) }
+  .home { min-height:100vh; border:0 }
   .hero { display:flex; flex-wrap:wrap; align-items:center; gap:24px 40px; padding:5vh 0 48px }
+  /* on the results page the folders stand on the edge of the yellow part */
+  .top:not(.home) .hero { padding:8px 0 0 }
+  .top:not(.home) .hero > div { padding-bottom:36px; gap:20px }
+  .top:not(.home) .hero h2 { font-size:clamp(32px,4.6vw,56px) }
+  .top:not(.home) .hero svg { align-self:flex-end; max-width:400px; margin-bottom:-2px }
   .hero > div { flex:1 1 480px; min-width:0; display:flex; flex-direction:column; gap:26px }
-  .hero h1 { font:400 clamp(36px,6vw,72px)/1.04 var(--display); letter-spacing:-.02em; text-wrap:balance }
-  .hero svg { flex:1 1 320px; min-width:0; width:100%; max-width:480px }
+  .hero h1, .hero h2 { font:400 clamp(36px,6vw,72px)/1.04 var(--display); letter-spacing:-.02em; text-wrap:balance }
+  .hero svg { display:block; flex:1 1 320px; min-width:0; width:100%; max-width:480px }
   .hero form { flex:none }
   .swap { font-size:clamp(21px,2.8vw,32px); line-height:1.35; font-weight:700; letter-spacing:-.02em; overflow-wrap:anywhere }
   .swap b { padding:0 5px }
@@ -47,9 +52,6 @@ PAGE = r"""<!doctype html>
   .swap .twin { background:var(--them) }
   .lead { max-width:46ch; font-size:19px }
 
-  .stage { background:var(--sun); color:var(--ink); border-bottom:6px solid var(--ink) }
-  .stage :focus-visible { outline-color:var(--ink) }
-  .stage .wrap { display:flex; flex-direction:column; gap:24px; padding-top:20px; padding-bottom:28px }
   .target { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:18px 40px }
   .target > div { flex:1 1 400px; min-width:0 }
   .target h1 { font:400 clamp(21px,2.6vw,30px)/1.2 var(--display); overflow-wrap:anywhere }
@@ -58,27 +60,31 @@ PAGE = r"""<!doctype html>
   .target p { margin-top:6px }
   .modes { display:flex; flex-wrap:wrap; gap:4px }
   .modes a { padding:10px 16px; border-radius:24px; color:var(--ink); text-decoration:none; font-weight:500 }
-  .modes a:hover { background:#FFE07A }
+  .modes a:hover { background:#E9EFF9 }
   .modes a[aria-current] { background:var(--ink); color:#fff; font-weight:700 }
 
-  /* the line-up: you first, then everyone we found, all standing on one line */
-  [hidden] { display:none !important }
-  .lineup { display:flex; overflow-x:auto; padding:4px 4px 8px }
-  .who { flex:1 0 158px; max-width:230px; min-width:0; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; display:flex; flex-direction:column }
-  .who svg { display:block; width:100%; height:216px; border-bottom:6px solid var(--ink); transition:transform .2s ease; transform-origin:50% 100% }
-  .who span { display:block; margin:10px 10px 0 0; padding:8px 12px; border-radius:14px; line-height:1.3; overflow-wrap:anywhere }
-  .who b { display:block }
-  button.who:hover span { background:#FFE07A }
-  button.who[aria-pressed=true] span { background:var(--ink); color:#fff }
+  /* the line-up: the taller the folder, the more it has in common with your repo */
+  .scroll { overflow-x:auto; padding:4px 4px 10px }
+  .wall, .names { display:grid; grid-template-columns:repeat(var(--n),minmax(0,240px)); gap:20px; padding-left:44px; min-width:calc(var(--n) * 172px + 24px) }
+  .wall { position:relative; height:370px; align-items:end; border-bottom:6px solid var(--ink) }
+  .mark { position:absolute; left:0; right:0; height:52px; padding-top:7px; border-top:2px solid #C3CFE3; line-height:1; font-weight:700 }
+  .wall svg { display:block; overflow:visible }
+  .wall button { position:relative; padding:0; border:0; background:none; line-height:0; justify-self:start }
+  .you-here { position:relative; justify-self:start }
+  .names { margin-top:14px }
+  .names > div { min-width:0; padding:8px 10px 10px; margin-left:-10px; border-radius:12px; line-height:1.35; overflow-wrap:anywhere }
+  .names .on { background:var(--sun) }
+  .names a, .names strong { color:var(--ink); font-size:18px; font-weight:700; text-decoration:underline; text-underline-offset:3px }
+  .names b, .names p { display:block; margin-top:5px; font-size:16px }
 
-  .results { display:flex; flex-direction:column; gap:36px; padding-top:40px; padding-bottom:64px }
-  .verdict { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:18px 40px }
+  .results { display:flex; flex-direction:column; gap:32px; padding-top:36px; padding-bottom:64px }
+  .verdict { padding-top:28px; border-top:2px solid #C3CFE3; display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:18px 40px }
   .verdict > div { flex:1 1 400px; min-width:0; max-width:70ch; display:flex; flex-direction:column; gap:8px }
   .verdict h2 { font:400 clamp(26px,3.6vw,42px)/1.12 var(--display); text-wrap:balance; margin-bottom:6px }
   .verdict .what { font-size:20px; line-height:1.4 }
   .why { color:var(--soft) }
-  .open { padding:13px 26px; border-radius:26px; background:#fff; color:var(--ink); font-weight:700; text-decoration:none; white-space:nowrap }
-  .open:hover { background:var(--sun) }
+  .open { padding:13px 26px; border-radius:26px; background:var(--ink); color:#fff; font-weight:700; text-decoration:none; white-space:nowrap }
+  .open:hover { background:#1B4FD6 }
   .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:36px 56px }
   .cols h3 { margin-bottom:16px; font-size:20px; line-height:1.3 }
   .cols ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:16px }
@@ -95,11 +101,11 @@ PAGE = r"""<!doctype html>
   summary { padding:8px 0; cursor:pointer }
   details p { max-width:80ch; overflow-wrap:anywhere }
 
-  .state { color:#fff; display:flex; flex-wrap:wrap; align-items:center; gap:24px 48px; padding:24px 0 }
+  .state { display:flex; flex-wrap:wrap; align-items:center; gap:24px 48px; padding:24px 0 }
   .state svg { width:260px; max-width:100%; flex:none }
   .state > div { flex:1 1 320px; max-width:56ch; display:flex; flex-direction:column; align-items:flex-start; gap:12px }
   .state h2 { font:400 clamp(24px,3.2vw,36px)/1.15 var(--display); text-wrap:balance }
-  .state a { color:#fff }
+  .state a { color:var(--ink) }
   .state button { padding:12px 24px; border:0; border-radius:26px; background:var(--sun); color:var(--ink); font-weight:700 }
   .busy .right { animation:meet 1.8s ease-in-out infinite alternate }
   @keyframes meet { from { transform:translateX(60px) } to { transform:translateX(0) } }
@@ -108,8 +114,7 @@ PAGE = r"""<!doctype html>
     .wrap { padding-left:16px; padding-right:16px }
     .bar form { flex:1 1 100%; max-width:none }
     form button { padding:0 18px }
-    .who { flex-basis:176px }
-    .who svg { height:190px }
+    .top:not(.home) .hero svg { display:none }
   }
   @media (prefers-reduced-motion:reduce) { .busy .right { animation:none } }
 </style>
@@ -143,34 +148,35 @@ function drawing(markup) {
 const FOLDER = "M30 82a14 14 0 0 1 14-14h52l18 24h82a14 14 0 0 1 14 14v132a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14z";
 
 // Every checklist point is one thing about the twin's looks. Same point = same look,
-// so 7 of 7 is an identical twin, and each difference is something you can see.
+// so 7 of 7 is as tall as you and wears nothing extra.
 const CLUES = {
-  domain:   {name: "New color",  means: "it’s about another field", crop: "20 60 200 200"},
-  problem:  {name: "Mustache",   means: "it does another job", crop: "72 128 96 96"},
-  inputs:   {name: "Glasses",    means: "it takes in something else", crop: "62 90 116 116"},
-  outputs:  {name: "Bow tie",    means: "it gives back something else", crop: "72 168 96 96"},
-  users:    {name: "Hat",        means: "it’s made for someone else", crop: "106 22 112 112"},
-  approach: {name: "Boots",      means: "it works another way", crop: "66 252 108 92"},
-  language: {name: "Eyebrows",   means: "it’s in another language", crop: "62 66 116 116"},
+  domain:   {name: "Hat",       word: "field",    means: "it’s about another field",      crop: "76 -22 88 88"},
+  users:    {name: "Glasses",   word: "users",    means: "it’s made for someone else",    crop: "36 18 98 98"},
+  outputs:  {name: "Bow tie",   word: "output",   means: "it gives back something else",  crop: "46 100 78 78"},
+  problem:  {name: "Mustache",  word: "job",      means: "it does another job",           crop: "43 62 84 84"},
+  inputs:   {name: "Eyebrows",  word: "input",    means: "it takes in something else",    crop: "37 6 96 96"},
+  approach: {name: "Buttons",   word: "approach", means: "it works another way",          crop: "47 128 76 76"},
+  language: {name: "Freckles",  word: "language", means: "it’s written in another language", crop: "28 44 114 114"},
 };
-function person(matches, crop) {
+const STEP = 52;  // px of height per matching point, same as .mark in the css
+function person(matches, score, crop) {
   const differs = (key) => matches != null && !matches[key];
   const ink = `stroke="#14213D" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
-  const body = differs("domain") ? "#FF8468" : "#4D8DFF";
-  return drawing(`<svg viewBox="${crop || "20 26 200 318"}" aria-hidden="true">
-    <path d="M92 252V335M148 252V335" fill="none" ${ink}/>
-    ${differs("approach")
-      ? `<path d="M80 296h24v42H70v-10q0-8 10-10zM136 296h24v22q10 2 10 10v10h-34z" fill="#fff" ${ink}/>`
-      : `<path d="M92 338H78M148 338h14" fill="none" ${ink}/>`}
-    <path d="${FOLDER}" fill="${body}" ${ink}/>
-    ${differs("inputs") ? `<g fill="#fff" ${ink}><circle cx="92" cy="148" r="21"/><circle cx="148" cy="148" r="21"/><path d="M113 148h14"/></g>` : ""}
-    <g fill="#14213D"><circle cx="92" cy="148" r="8"/><circle cx="148" cy="148" r="8"/></g>
-    ${differs("language") ? `<path d="M72 114l34 6M168 114l-34 6" fill="none" stroke="#14213D" stroke-width="10" stroke-linecap="round"/>` : ""}
+  // A low score is a short folder. Below 4 points the whole folder shrinks, so the face still fits.
+  const px = Math.max(score, 0.5) * STEP, scale = crop ? 1 : Math.min(0.88, px / 200), h = crop ? 230 : px / scale;
+  const box = crop ? `viewBox="${crop}"` : `width="${Math.round(170 * scale)}" height="${Math.round(px)}" viewBox="0 0 170 ${h}"`;
+  return drawing(`<svg ${box} aria-hidden="true">
+    <path d="M4 14a10 10 0 0 1 10-10h50l14 18h78a10 10 0 0 1 10 10V${h + 3}H4z" fill="${matches == null ? "#4D8DFF" : "#FF8468"}" ${ink}/>
+    ${differs("users") ? `<g fill="#fff" ${ink}><circle cx="60" cy="66" r="18"/><circle cx="110" cy="66" r="18"/><path d="M78 66h14"/></g>` : ""}
+    <g fill="#14213D"><circle cx="60" cy="66" r="7"/><circle cx="110" cy="66" r="7"/></g>
+    ${differs("inputs") ? `<path d="M42 36l30 6M128 36l-30 6" fill="none" stroke="#14213D" stroke-width="9" stroke-linecap="round"/>` : ""}
+    ${differs("language") ? `<g fill="#14213D"><circle cx="30" cy="92" r="3.5"/><circle cx="42" cy="98" r="3.5"/><circle cx="30" cy="105" r="3.5"/><circle cx="140" cy="92" r="3.5"/><circle cx="128" cy="98" r="3.5"/><circle cx="140" cy="105" r="3.5"/></g>` : ""}
     ${differs("problem")
-      ? `<path d="M120 180c-10-12-26-10-30 2-3 8-12 8-16 4 2 18 32 22 46 6 14 16 44 12 46-6-4 4-13 4-16-4-4-12-20-14-30-2z" fill="#14213D"/>`
-      : `<path d="M99 186c10 14 32 14 42 0" fill="none" ${ink}/>`}
-    ${differs("outputs") ? `<path d="M120 226l-30-15v30zM120 226l30-15v30z" fill="#FFCF33" ${ink}/>` : ""}
-    ${differs("users") ? `<path d="M118 92h88M134 92V42h56v50z" fill="#14213D" ${ink}/><path d="M136 78h52" stroke="#fff" stroke-width="8"/>` : ""}
+      ? `<path d="M85 98c-9-11-24-9-27 2-3 7-11 7-15 4 2 16 30 20 42 5 12 15 40 11 42-5-4 3-12 3-15-4-3-11-18-13-27-2z" fill="#14213D"/>`
+      : `<path d="M66 96c9 12 29 12 38 0" fill="none" ${ink}/>`}
+    ${differs("outputs") ? `<path d="M85 139l-26-13v26zM85 139l26-13v26z" fill="#fff" ${ink}/>` : ""}
+    ${differs("approach") ? `<g fill="#fff" stroke="#14213D" stroke-width="4"><circle cx="85" cy="166" r="6"/><circle cx="85" cy="186" r="6"/></g>` : ""}
+    ${differs("domain") ? `<path d="M84 20h66M97 20V-10h40v30z" fill="#fff" ${ink}/>` : ""}
   </svg>`);
 }
 
@@ -187,33 +193,38 @@ function folders({busy = false, alone = false, sad = false, line = "#14213D"} = 
     <g fill="#fff" stroke="#14213D" stroke-width="6"><circle cx="126" cy="148" r="20"/><circle cx="176" cy="148" r="20"/></g>
     <g fill="#14213D"><circle cx="128" cy="148" r="8"/><circle cx="178" cy="148" r="8"/></g>
     <path d="M130 186c10 14 32 14 42 0" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round"/></g></g>`;
+  const arms = alone || busy ? "" : `<path d="M30 170C6 160 4 130 12 112M330 190C350 202 350 222 340 236" fill="none" ${stroke}/>`;
   const overlap = alone || busy ? "" : `<path d="M150 92H196a14 14 0 0 1 14 14v132a14 14 0 0 1-14 14H164a14 14 0 0 1-14-14z" fill="#4D4A6A" ${stroke}/>`;
-  return drawing(`<svg class="${busy ? "busy" : ""}" viewBox="${alone ? "20 50 200 285" : "10 50 " + (busy ? 420 : 340) + " 285"}" aria-hidden="true">
-    ${legs}<path d="${FOLDER}" fill="#4D8DFF" ${stroke}/>${eyes}${smile}${right}${overlap}</svg>`);
+  return drawing(`<svg class="${busy ? "busy" : ""}" viewBox="${alone ? "20 50 200 285" : busy ? "10 50 420 285" : "0 50 360 278"}" aria-hidden="true">
+    ${arms}${legs}<path d="${FOLDER}" fill="#4D8DFF" ${stroke}/>${eyes}${smile}${right}${overlap}</svg>`);
 }
 
 function searchForm() {
   return el("form", {action: "/go", method: "get"},
-    el("input", {name: "repo", placeholder: "github.com/owner/repo", required: "", "aria-label": "GitHub repository",
+    el("input", {name: "repo", placeholder: "Or paste a GitHub link", required: "", "aria-label": "GitHub repository",
                  autocapitalize: "off", autocomplete: "off", spellcheck: "false"}),
-    el("button", {type: "submit"}, "Find twins"));
+    el("button", {type: "submit"}, "Find my twin"));
 }
 const brand = () => el("a", {href: "/", class: "brand"}, "RepoTwin");
 
-function renderIndex() {
-  const bad = location.search.includes("error=1");
-  app.append(el("div", {class: "top home"}, el("div", {class: "wrap"},
+// The yellow part. The home page fills the window with it, a results page puts the line-up under it.
+function hero(heading, home, extra) {
+  return el("div", {class: home ? "top home" : "top"}, el("div", {class: "wrap"},
     el("header", {class: "bar"}, brand()),
-    el("main", {class: "hero"},
+    el(home ? "main" : "div", {class: "hero"},
       el("div", {},
-        el("h1", {}, "Meet your repo’s twin"),
+        el(heading, {}, "Meet your repo’s twin"),
         el("div", {class: "swap"},
           el("div", {}, "git", el("b", {class: "hub"}, "hub"), ".com/you/repo"),
           el("div", {}, "git", el("b", {class: "twin"}, "repotwin"), ".com/you/repo")),
-        el("p", {class: "lead"}, "Change one word in the address, or paste a link. We read the README and find projects that do the same job."),
-        searchForm(),
-        bad ? el("p", {role: "alert"}, el("b", {}, "That link isn’t a GitHub repo. "), "It should look like github.com/owner/repo.") : null),
-      folders()))));
+        home ? el("p", {class: "lead"}, "Change one word in the address, or paste a link. We read the README and find projects that do the same job.") : null,
+        searchForm(), extra),
+      folders())));
+}
+
+function renderIndex() {
+  const bad = location.search.includes("error=1");
+  app.append(hero("h1", true, bad ? el("p", {role: "alert"}, el("b", {}, "That link isn’t a GitHub repo. "), "It should look like github.com/owner/repo.") : null));
 }
 
 function state(picture, title, text, extra) {
@@ -245,7 +256,7 @@ function renderMatch(m) {
   for (const k of keys) {
     const {yours, theirs} = fact(k);
     if (m.matches[k]) same.append(el("li", {}, el("b", {}, FIELD_NAMES[k]), upper(yours || theirs) || "Same as yours"));
-    else different.append(el("li", {class: "clue"}, person(m.matches, CLUES[k].crop), el("div", {},
+    else different.append(el("li", {class: "clue"}, person(m.matches, m.score, CLUES[k].crop), el("div", {},
       el("b", {}, `${CLUES[k].name}: ${CLUES[k].means}`),
       el("p", {}, `Theirs: ${theirs || "not stated"}`), el("p", {}, `Yours: ${yours || "not stated"}`))));
   }
@@ -264,35 +275,51 @@ function renderMatch(m) {
     quotes(m));
 }
 
-function renderMatches(matches, lineup, body) {
+// "Different field, users and output."
+function differText(m) {
+  const words = Object.keys(CLUES).filter((k) => m.matches[k] === false).map((k) => CLUES[k].word);
+  if (!words.length) return "No differences on our list.";
+  const last = words.pop();
+  return `Different ${words.length ? words.join(", ") + " and " + last : last}.`;
+}
+
+function renderMatches(matches, domain, lineup, body) {
   const detail = el("div", {"aria-live": "polite"});
-  const buttons = matches.map((m, i) => el("button", {type: "button", class: "who", onclick: () => show(i)},
-    person(m.matches), el("span", {}, el("b", {}, ...repoName(m.full_name)), `${m.score} of ${m.total} the same`)));
+  const total = matches[0].total;
+  const folders = matches.map((m, i) => el("button", {type: "button", "aria-label": `Compare with ${m.full_name}`, onclick: () => show(i)}, person(m.matches, m.score)));
+  const names = matches.map((m) => el("div", {},
+    el("a", {href: gh(m.full_name), title: m.full_name, target: "_blank", rel: "noopener"}, m.full_name.split("/")[1]),
+    el("b", {}, `${m.score} of ${m.total} the same`), el("p", {}, differText(m))));
   function show(i) {
-    buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+    folders.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+    names.forEach((n, k) => n.classList.toggle("on", k === i));
     detail.replaceChildren(renderMatch(matches[i]));
   }
   show(0);
-  lineup.replaceChildren(el("div", {class: "who"}, person(null), el("span", {}, el("b", {}, "Your repo"), "Everyone is compared to this one")), ...buttons);
+  const wall = el("div", {class: "wall"});
+  for (let n = 1; n <= total; n++) wall.append(el("div", {class: "mark", style: `bottom:${(n - 1) * STEP}px`, "aria-hidden": "true"}, n));
+  wall.append(el("div", {class: "you-here"}, person(null, total)), ...folders);
+  lineup.style.setProperty("--n", matches.length + 1);
+  lineup.replaceChildren(wall, el("div", {class: "names"},
+    el("div", {}, el("strong", {}, "Your repo"), domain ? el("b", {}, domain) : null, el("p", {}, "The taller the folder, the more it has in common with you.")), ...names));
   body.append(detail);
 }
 
 async function renderRepo(repo, mode) {
-  const about = el("p", {}), notice = el("p", {}), lineup = el("div", {class: "lineup", role: "group", "aria-label": "Found projects"});
+  const about = el("p", {}), notice = el("p", {}), lineup = el("div", {class: "scroll", role: "group", "aria-label": "Found projects"});
   notice.hidden = lineup.hidden = true;
   const modes = el("nav", {class: "modes", "aria-label": "Kinds of match"});
   for (const m of BOOT.modes) modes.append(el("a", Object.assign({href: `/${repo}/${m}`}, m === mode ? {"aria-current": "page"} : {}), MODE_NAMES[m] || BOOT.labels[m]));
   const body = el("div", {style: "display:flex;flex-direction:column;gap:36px"});
   app.append(
-    el("div", {class: "top"}, el("div", {class: "wrap"}, el("header", {class: "bar"}, brand(), searchForm()))),
-    el("div", {class: "stage"}, el("div", {class: "wrap"},
+    hero("h2", false),
+    el("main", {class: "wrap results"},
       el("div", {class: "target"},
         el("div", {}, el("h1", {}, el("a", {href: gh(repo), target: "_blank", rel: "noopener"}, ...repoName(repo))), about), modes),
-      notice, lineup)),
-    el("main", {class: "wrap results"}, body));
+      notice, lineup, body));
 
   async function load() {
-    body.replaceChildren(state(folders({busy: true, line: "#fff"}), "Looking for a twin",
+    body.replaceChildren(state(folders({busy: true}), "Looking for a twin",
       "We read your README, search GitHub and check the best candidates. The first time takes a minute or two."));
     let data;
     try {
@@ -301,19 +328,20 @@ async function renderRepo(repo, mode) {
       if (!r.ok) throw new Error(data.error || "The server didn’t answer properly.");
     } catch (e) {
       const text = e instanceof TypeError ? "The connection dropped. Check your internet and try again." : e.message;
-      body.replaceChildren(state(folders({alone: true, sad: true, line: "#fff"}), "The search didn’t finish", text,
+      body.replaceChildren(state(folders({alone: true, sad: true}), "The search didn’t finish", text,
         el("button", {type: "button", onclick: load}, "Try again")));
       return;
     }
     const known = (s) => s && s !== "unknown";
     const job = data.card.problem || "";
-    about.textContent = known(job) ? job[0].toUpperCase() + job.slice(1) + (known(data.card.domain) ? ` (${data.card.domain})` : "") : data.target.description || "";
+    const domain = known(data.card.domain) ? data.card.domain : "";
+    about.textContent = known(job) ? upper(job) + (domain ? ` (${domain})` : "") : data.target.description || "";
     body.replaceChildren();
     if (data.notice) { notice.textContent = data.notice; notice.hidden = false; }
-    if (data.matches.length) { lineup.hidden = false; renderMatches(data.matches, lineup, body); }
+    if (data.matches.length) { lineup.hidden = false; renderMatches(data.matches, upper(domain), lineup, body); }
     else if (!data.notice) {
       const other = mode === "neighbors" ? "approach" : "neighbors";
-      body.append(state(folders({alone: true, line: "#fff"}), "One of a kind, so far",
+      body.append(state(folders({alone: true}), "One of a kind, so far",
         `We checked ${data.judged} of ${data.candidates_found} projects and none fits here. We’d rather show nothing than a bad match.`,
         el("a", {href: `/${repo}/${other}`}, `See “${MODE_NAMES[other]}”`)));
     }
