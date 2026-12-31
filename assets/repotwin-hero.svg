@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="495" viewBox="0 0 880 495" role="img" aria-labelledby="title desc">
+  <title id="title">Meet your repo's twin</title>
+  <desc id="desc">A friendly blue folder character on a yellow background. Someone may be building the same thing too.</desc>
+  <rect width="880" height="495" fill="#FFCF33"/>
+  <g fill="#14213D" font-family="Arial Black, Trebuchet MS, Arial, sans-serif" font-weight="900">
+    <text x="56" y="171" font-size="59" letter-spacing="-2.2">Meet your</text>
+    <text x="56" y="238" font-size="59" letter-spacing="-2.2">repo's twin</text>
+  </g>
+  <text x="58" y="289" fill="#14213D" font-family="Arial, sans-serif" font-size="20" font-weight="600">Someone may be building it too.</text>
+  <g stroke="#14213D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M519 270 C502 263 499 247 505 232" fill="none"/>
+    <path d="M561 356 V416 H552 M600 356 V416 H610" fill="none"/>
+    <path d="M519 246 Q519 231 532 231 H565 L578 248 H632 Q644 248 644 260 V344 Q644 359 630 359 H532 Q519 359 519 346 Z" fill="#4D8DFF"/>
+    <circle cx="561" cy="287" r="5.5" fill="#14213D" stroke="none"/>
+    <circle cx="600" cy="287" r="5.5" fill="#14213D" stroke="none"/>
+    <path d="M566 312 Q581 327 596 312" fill="none"/>
+  </g>
+</svg>
