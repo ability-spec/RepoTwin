@@ -1,7 +1,7 @@
 # RepoTwin
 
 <p align="center">
-  <img src="assets/repotwin-hero.svg" alt="Meet your repo's twin" width="100%">
+  <img src="assets/repotwin-demo.gif" alt="RepoTwin product demo" width="100%">
 </p>
 
 <p align="center"><strong>Find GitHub projects that do the same job as yours, even in another field.</strong></p>
