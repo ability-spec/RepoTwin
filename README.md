@@ -1,8 +1,10 @@
-# RepoTwin
+﻿# RepoTwin
 
 <p align="center">
   <img src="assets/repotwin-demo.gif" alt="RepoTwin product demo" width="100%">
 </p>
+
+[Watch the full demo (MP4)](assets/repotwin-demo.mp4)
 
 <p align="center"><strong>Find GitHub projects that do the same job as yours, even in another field.</strong></p>
 
