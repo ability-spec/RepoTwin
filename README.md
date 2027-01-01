@@ -1,9 +1,5 @@
 # RepoTwin
 
-<p align="center">
-  <img src="assets/repotwin-demo.gif" alt="RepoTwin product demo" width="100%">
-</p>
-
 ## Demo
 
 https://github.com/user-attachments/assets/72f67fc2-175e-46b9-b618-924776fd59c7
